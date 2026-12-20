@@ -23,13 +23,14 @@ function gatherLights(F){const D=[];
   const lv=(L.day+(1-L.day)*ENV.nightF)*(L.intensity)*(o.fxI===undefined?1:o.fxI)*(1+(o.fxBoost||0));
   const fl=flick(L,o.id,FXT);o.fxFl=fl;const p=o.id*1.7,f=L.flicker||0,s=o.s||1,rg=L.range*(o.fxR||1);
   const mp=o.mesh.position;
-  D.push({key:o.id,o,L,lv,fl,rg,x:mp.x+f*.09*Math.sin(FXT*9.3+p),y:mp.y+Math.max(L.h,L.shadow?2.5:0)*s+f*.12*Math.sin(FXT*13+p),z:mp.z+f*.09*Math.sin(FXT*7.1+p*2),col:L.color,vis:L.vision,vs:turretOf(o)?.95:1})}
+  D.push({key:o.id,o,L,lv,fl,rg,ri:L.range,x:mp.x+f*.09*Math.sin(FXT*9.3+p),y:mp.y+Math.max(L.h,L.shadow?2.5:0)*s+f*.12*Math.sin(FXT*13+p),z:mp.z+f*.09*Math.sin(FXT*7.1+p*2),col:L.color,vis:L.vision,vs:turretOf(o)?.95:1})}
  for(let i=PULSES.length-1;i>=0;i--){const q=PULSES[i];q.t-=FXdt;if(q.t<=0){PULSES.splice(i,1);continue}
   D.push({key:q.key,o:null,L:{shadow:0},lv:q.I*Math.min(1,q.t/(q.dur*.5)),fl:1,rg:q.range,x:q.x,y:q.y,z:q.z,col:q.color,vis:0,vs:0})}
  for(const b of BUL)D.push({key:b.key,o:null,L:{shadow:0},lv:.8,fl:1,rg:6,x:b.g.position.x,y:b.y,z:b.g.position.z,col:b.col,vis:0,vs:0})   // flying bullet = moving light
  for(const d of D){const dx=d.x-F.x,dz=d.z-F.z;d.score=d.lv*d.rg*d.rg/(60+dx*dx+dz*dz)*(_prev.has(d.key)?1.3:1)}
  return D}
 let FXdt=.016;
+// R29: a light's BRIGHTNESS and REACH come only from its own settings (L.range / L.intensity = what you see in the editor). Game state (walls/towers/workers -> fxR) only widens the fog-clear (vision) radius `rg`, never the light itself.
 function updateLights(F){const D=_D=gatherLights(F);
  for(const d of D)if(d.o){const g=d.o.mesh.userData.glow;if(g){g.material.emissive.setHex(d.col);g.material.emissiveIntensity=Math.min(3,d.lv)}}
  const live=D.filter(d=>d.lv>.02).sort((a,b)=>b.score-a.score);
@@ -43,7 +44,7 @@ function updateLights(F){const D=_D=gatherLights(F);
   if(!d){l.intensity=0;l.userData.key=null;if(i<NSH)l.shadow.autoUpdate=false;return}
   l.userData.key=d.key;l.position.set(d.x,d.y,d.z);l.color.setHex(d.col);
   const t=THREE.MathUtils.clamp((d.fl-1)*2,-1,1)*.5*(d.L.flicker||0);if(d.L.flicker>.2){if(t>0)l.color.lerp(hot,t);else l.color.lerp(red,-t)}
-  l.intensity=d.lv*d.fl*d.rg*d.rg*.04;l.distance=d.rg;l.decay=2;if(i<NSH)l.shadow.autoUpdate=true});
+  l.intensity=d.lv*d.fl*(d.ri||d.rg)*(d.ri||d.rg)*.04;l.distance=d.ri||d.rg;l.decay=2;if(i<NSH)l.shadow.autoUpdate=true});
  _prev=new Set(all.filter(Boolean).map(d=>d.key));
  // vision sources (black-fog reveal): nearest 8 lights flagged `vision`
  const A=VIS.src.value,vs=D.filter(d=>d.vis&&d.lv>.05).sort((a,b)=>((a.x-F.x)**2+(a.z-F.z)**2)-((b.x-F.x)**2+(b.z-F.z)**2));let k=0;

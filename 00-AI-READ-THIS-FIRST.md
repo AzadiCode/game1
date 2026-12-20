@@ -3,6 +3,7 @@
 Single-user 3D game creation studio + survival game, pure browser, Three.js r128 + Rapier. Open `index.html` (all files side by side, flat, no folders; one system per file — see File map). R28 = full editor redesign: professional dark workspace with top-bar WORKSPACES, universal object COMPOSITION (sockets + attachments), capability TRAITS, visual FLOW behaviours, prefab compositions, undo/redo.
 
 **FAST START (do this every round, nothing more):** (1) read this guide from the top down to `## Changelog` and STOP there (the Changelog is an archive — never read it unless the user asks about history) → (2) classify the request with *Quick routing* → (3) open ONLY the listed files; find code with `grep -n "name" *.js` and view just that range → (4) implement directly → (5) zip = changed files + this guide. Do not open other files "to understand the project", do not re-read files already in context, no extra tests, no refactors nobody asked for.
+- R29: BUG FIX (fire white-out in Play) - fire light radius grew with every wall/tower/worker (`core.fxR`) and intensity used range^2, so a big base = ~12x brighter than the editor. `updateLights` (engine-light.js) now takes brightness AND reach from the light's own base range (`d.ri`); `fxR` only widens the fog-clear vision radius. Walls/units can no longer change light. `?v=29`, `BUILD='R29'`.
 
 ## Working rules (MANDATORY)
 1. Read ONLY this guide + the files the request needs (see routing). Never open `model-soldier.js` (≈1 MB base64, never changes).
