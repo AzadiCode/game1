@@ -100,25 +100,23 @@ wallDef({id:'wall_metal',name:'Metal barrier',icon:'🔩',desc:'Riveted steel pl
  mid:()=>[['frame',B(.4,.06,.4,0,.03,0),1],['frame',B(.24,1.22,.24,0,.67,0),1],['hazard',B(.3,.08,.3,0,1.3,0),1]]});
 
 // ---------- towers: hub nodes (walls attach to them) with a turret + a light ----------
-// R36: MILITARY watchtower. Stairs wind around the 4 legs (one flight per side, landing at each corner). Local foot = (-R,R). Visual only.
-window.STAIR={tower_stone:{fl:3,R:1.35},tower_wood:{fl:3,R:1.35}};STAIR.tower=STAIR.tower_stone;
-function stairPts(S){const R=S.R;return[[-R,R],[R,R],[R,-R],[-R,-R],[-R,R]].map(([x,z],i)=>({x,z,y:S.fl*i/4}))}
-function stairGeo(S){const P=stairPts(S),l=[];for(let f=0;f<4;f++){const a=P[f],b=P[f+1],ax=a.z===b.z,at=k=>[a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k],o=1.17;
- for(let i=0;i<7;i++){const[x,y,z]=at((i+.5)/7);l.push(B(ax?.3:.46,.06,ax?.46:.3,x,y+.03,z))}
- for(const w of[.82,1.18])l.push(beamGeo(a.x*w,a.y-.04,a.z*w,b.x*w,b.y-.04,b.z*w,.05,.09));
- l.push(beamGeo(a.x*o,a.y+.62,a.z*o,b.x*o,b.y+.62,b.z*o,.05));for(const k of[0,.5]){const[x,y,z]=at(k);l.push(B(.05,.64,.05,x*o,y+.32,z*o))}
- l.push(B(.55,.08,.55,b.x,b.y,b.z),B(.09,b.y,.09,b.x*1.12,b.y/2,b.z*1.12))}
+// R37: SIMPLE military watchtower: 4 legs, boarded deck with half-walls, pyramid roof, one two-flight stair (turns at a landing) on +Z. Visual only.
+window.STAIR={tower_stone:{fl:2.6},tower_wood:{fl:2.6}};STAIR.tower=STAIR.tower_stone;
+function stairPts(S){const h=S.fl/2;return[{x:-.8,z:1.78,y:0,t:0},{x:.8,z:1.78,y:h,t:.45},{x:.8,z:1.36,y:h,t:.55},{x:-.8,z:1.36,y:S.fl,t:1}]}
+function stairGeo(S){const P=stairPts(S),l=[];for(const[i,j,o]of[[0,1,.2],[2,3,0]]){const a=P[i],b=P[j],d=(b.x-a.x)/7,h=(b.y-a.y)/7;
+  for(let n=0;n<7;n++)l.push(B(.25,.07,.38,a.x+d*(n+.5),a.y+h*(n+1)-.035,a.z));
+  l.push(beamGeo(a.x,a.y-.02,a.z,b.x,b.y-.02,b.z,.07,.12));
+  if(o){l.push(beamGeo(a.x,a.y+.7,a.z+o,b.x,b.y+.7,b.z+o,.06));for(const q of[a,b])l.push(B(.07,.7,.07,q.x,q.y+.35,q.z+o))}}
+ const h=S.fl/2;l.push(B(.44,.08,.82,1.02,h-.04,1.57),B(.09,h,.09,1.18,h/2,1.92),B(.44,.08,.4,-1.02,S.fl-.04,1.3));
  const m=mergeGeos(l);uvWorld(m,0,0,.7);return m}
-function armyTower(S,frame,deck,roofM){const g=new THREE.Group(),fl=S.fl,L=.82,D=1.12,fr=[],dk=[],post=[];
- const sand=MT('Sandbags',null,{c:0x8d7d55,r:1}),lamp=MT('Searchlight',null,{c:0x2b2f33,e:0xfff0b0,ei:1.8,r:.4}),sb=[];
- for(const x of[-1,1])for(const z of[-1,1]){fr.push(beamGeo(x*L,0,z*L,x*.72,fl,z*.72,.13));post.push(B(.08,2.1,.08,x*1.04,fl+1.05,z*1.04))}
- for(const q of[-1,1]){for(const[y0,y1]of[[.2,1.5],[1.5,2.85]])fr.push(beamGeo(-.78,y0,q*.78,.76,y1,q*.78,.06),beamGeo(.78,y0,q*.78,-.76,y1,q*.78,.06),beamGeo(q*.78,y0,-.78,q*.78,y1,.76,.06),beamGeo(q*.78,y0,.78,q*.78,y1,-.76,.06))}
- dk.push(B(2.24,.12,2.24,0,fl-.06,0));
- const open=(x,z)=>x<-.3&&z>.3;   // stair entrance corner
- for(const q of[-1,1])for(const t of[-.7,0,.7])for(const[x,z,w,d]of[[t,q*1.02,.64,.22],[q*1.02,t,.22,.64]]){if(open(x,z))continue;sb.push(B(w,.17,d,x,fl+.085,z),B(w*.86,.16,d*.86,x,fl+.25,z));fr.push(B(w+.06,.06,.06,x,fl+.68,z))}
- const roof=B(2.5,.09,1.35,0,fl+2.14,-.62);
- g.add(mesh(stairGeo(S),deck),mesh(mergeGeos(fr.concat(post)),frame),mesh(mergeGeos(dk),deck),mesh(mergeGeos(sb),sand),mesh(roof,roofM),gunMount(fl));
- const l=mesh(boxGeo(.22,.2,.22),lamp);l.position.set(1.04,fl+.95,1.04);g.add(l);g.userData.glow=[l];g.userData.glowI=2.2;return g}
+function armyTower(S,frame,deck,wall,roofM){const g=new THREE.Group(),fl=S.fl,fr=[],w=[],cap=[];
+ for(const x of[-1,1])for(const z of[-1,1])fr.push(beamGeo(x*.98,0,z*.98,x*.82,fl,z*.82,.15),B(.09,2.2,.09,x*1.03,fl+1.1,z*1.03));
+ for(const q of[-.9,.9])fr.push(beamGeo(-.93,.2,q,.85,fl-.3,q,.07),beamGeo(q,.2,-.93,q,fl-.3,.85,.07));
+ for(const[x,z,sx,sz]of[[0,-1.03,2.1,.1],[-1.03,0,.1,2.1],[1.03,0,.1,2.1],[.38,1.03,1.38,.1]]){w.push(B(sx,.5,sz,x,fl+.25,z));cap.push(B(sx+.06,.08,sz+.06,x,fl+.54,z))}
+ const d=B(2.2,.14,2.2,0,fl-.07,0);uvWorld(d,0,0,.8);const wg=mergeGeos(w);uvWorld(wg,0,0,.9);
+ const roof=scaleUV(CONE(1.7,.65,4,fl+2.52,Math.PI/4),2,1.2);
+ g.add(mesh(stairGeo(S),deck),mesh(mergeGeos(fr.concat(cap)),frame),mesh(d,deck),mesh(wg,wall),mesh(roof,roofM),gunMount(fl));
+ const lamp=MT('Searchlight',null,{c:0x2b2f33,e:0xfff0b0,ei:1.8,r:.4}),l=mesh(boxGeo(.2,.18,.2),lamp);l.position.set(1.03,fl+.68,1.03);g.add(l);g.userData.glow=[l];g.userData.glowI=2.2;return g}
 // mounted heavy gun (rotates; game-garrison.js aims + fires it only while a soldier mans it)
 function gunMount(fl){const g=new THREE.Group(),st=MT('Gun steel',null,{c:0x33363b,r:.45,m:.7}),pl=MT('Gun shield',null,{c:0x59634a,r:.7,m:.3}),br=MT('Ammo brass',null,{c:0xc79a3a,r:.35,m:.8});
  g.name='gun';g.position.y=fl;
@@ -126,12 +124,12 @@ function gunMount(fl){const g=new THREE.Group(),st=MT('Gun steel',null,{c:0x3336
   mesh(mergeGeos([B(.27,.42,.05,-.2,1.17,.3),B(.27,.42,.05,.2,1.17,.3),B(.13,.14,.05,0,1.31,.3),B(.2,.2,.26,.24,.99,0)]),pl),
   mesh(mergeGeos([0,1,2,3].map(i=>B(.035,.05,.1,.13+i*.035,1.13-i*.012,.02))),br));return g}
 function ringBoxes(n,r,w,h,d,y){const l=[];for(let i=0;i<n;i++){const g=B(w,h,d,0,y,r);g.rotateY(i/n*Math.PI*2);l.push(g)}return l}
-def('tower_stone',{name:'Steel watchtower',icon:'🏰',desc:'Round stone tower with battlements and a brazier. Military watchtower, winding stairs, crewed heavy gun, room for 3 soldiers.',cost:8,hp:30,dim:{h:3.4,r:.6},
+def('tower_stone',{name:'Steel watchtower',icon:'🏰',desc:'Round stone tower with battlements and a brazier. Military watchtower, simple stairs, crewed heavy gun, room for 3 soldiers.',cost:8,hp:30,dim:{h:3.4,r:.6},
  connect:{group:'wall',cell:1,mode:'hub',snap:true},
  light(){return Object.assign(newLight('lamp'),{kind:'tower',color:0xff7a1a,range:16,intensity:.95,flicker:.15,h:3.5})},
- build(){return armyTower(STAIR.tower_stone,MT('Tower steel',null,{c:0x4b5348,r:.55,m:.65}),MT('Tower deck',null,{c:0x6a6f66,r:.7,m:.4}),MT('Tin roof',null,{c:0x3f4a38,r:.6,m:.5}))}});
-def('tower_wood',{name:'Timber watchtower',icon:'🗼',desc:'Timber lookout with winding stairs, crewed gun and room for 3.',cost:5,hp:16,dim:{h:5.4,w:.95},
+ build(){return armyTower(STAIR.tower_stone,MT('Tower steel',null,{c:0x4b5348,r:.55,m:.65}),MT('Tower deck',null,{c:0x6a6f66,r:.7,m:.4}),MT('Tower plate',null,{c:0x59634a,r:.7,m:.3}),MT('Tin roof',null,{c:0x3f4a38,r:.6,m:.5}))}});
+def('tower_wood',{name:'Timber watchtower',icon:'🗼',desc:'Timber lookout with simple stairs, crewed gun and room for 3.',cost:5,hp:16,dim:{h:5.4,w:.95},
  connect:{group:'wall',cell:1,mode:'hub',snap:true},
  light(){return Object.assign(newLight('lamp'),{kind:'tower',color:0xff8a2a,range:14,intensity:.85,flicker:.2,h:3.1})},
- build(){return armyTower(STAIR.tower_wood,MT('Legs',T.bark(),{ns:1.3}),MT('Timber',T.plank(),{ns:.8}),MT('Roof',T.shingle(),{ns:1.2}))}});
+ build(){return armyTower(STAIR.tower_wood,MT('Legs',T.bark(),{ns:1.3}),MT('Timber',T.plank(),{ns:.8}),MT('Boards',T.plank(),{ns:.8,c:0xb99a70}),MT('Roof',T.shingle(),{ns:1.2}))}});
 })();
