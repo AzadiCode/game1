@@ -7,7 +7,8 @@ const stairOf=t=>(t&&!t.dead&&window.STAIR&&STAIR[t.type])||null;
 const isRanged=u=>((u.comps.brain&&u.comps.brain.style)||'ranged')==='ranged';
 function towerRotFor(x,z){const c=core||player;if(!c)return 45;const a=Math.atan2(c.x-x,c.z-z),n=Math.round((a-Math.PI/4)/(Math.PI/2));return(((n*90+45)%360)+360)%360}   // stairs start faces the base, always on a diagonal
 function crewOf(t){const c=t.crew||(t.crew=[null,null,null]);for(let i=0;i<CREW;i++)if(c[i]&&(c[i].dead||c[i].post!==t||c[i].slot!==i))c[i]=null;return c}
-const stairFoot=t=>{const a=t.rot*Math.PI/180,R=stairOf(t).rs;return{x:t.x+Math.sin(a)*R,z:t.z+Math.cos(a)*R}};
+const toWorld=(t,p)=>{const a=t.rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return{x:t.x+p.x*c+p.z*s,z:t.z-p.x*s+p.z*c}};
+const stairFoot=t=>toWorld(t,stairPts(stairOf(t))[0]);
 function deckPos(t,i){const g=t.aim===undefined?t.rot*Math.PI/180+Math.PI:t.aim,a=g+[Math.PI,1.8,-1.8][i],r=i?.8:.55;return{x:t.x+Math.sin(a)*r,z:t.z+Math.cos(a)*r,g}}
 function freePostFor(w,maxD){let best=null,bd=maxD||1e9;for(const t of objs){if(!stairOf(t))continue;const g=crewOf(t)[0];if(g&&g!==w)continue;const d=Math.hypot(t.x-w.x,t.z-w.z);if(d<bd){bd=d;best=t}}return best}   // automatic: only fills the GUN seat
 function grNormal(w){if(w.rb){try{w.rb.collider(0).setSensor(false);w.rb.setGravityScale(1,true)}catch(e){}}w.gy=0}
@@ -39,12 +40,12 @@ function garrisonTick(dt){for(const t of objs){if(!stairOf(t))continue;const c=c
  if(!stairOf(t)){if(w.pst!=='go'){if(w.rb){const tr=w.rb.translation();w.rb.setTranslation({x:tr.x,y:(w.oy||.9)+.05,z:tr.z},true)}grNormal(w)}w.pst=null;w.post=null;w.next=null;continue}
  const S=stairOf(t),F=stairFoot(t),base=t.rot*Math.PI/180;
  if(w.pst==='go'){w.gt=(w.gt||0)+dt;if(w.gt>25){w.gt=0;w.post=null;w.pst=null;w.noPost=performance.now()+40000;continue}
-  if(Math.hypot(F.x-w.x,F.z-w.z)<.8||Math.hypot(t.x-w.x,t.z-w.z)<1.6){w.pst='up';w.pt=0;w.fx0=w.x;w.fz0=w.z;if(w.rb){try{w.rb.collider(0).setSensor(true);w.rb.setGravityScale(0,true)}catch(e){}}}continue}
- if(w.pst==='up'){w.pt=Math.min(1,(w.pt||0)+dt/2.8);if(w.pt>=1)w.pst='on'}else if(w.pst==='down')w.pt=Math.max(0,(w.pt===undefined?1:w.pt)-dt/2.4);else w.pt=1;
- const k=w.pt,p=Math.min(1,k/.85),a=base+S.sw*p;let x=t.x+Math.sin(a)*S.rs,z=t.z+Math.cos(a)*S.rs;const y=S.fl*p+(w.oy||.9),D=deckPos(t,w.slot);
+  if(Math.hypot(F.x-w.x,F.z-w.z)<.8||Math.hypot(t.x-w.x,t.z-w.z)<1.9){w.pst='up';w.pt=0;w.fx0=w.x;w.fz0=w.z;if(w.rb){try{w.rb.collider(0).setSensor(true);w.rb.setGravityScale(0,true)}catch(e){}}}continue}
+ if(w.pst==='up'){w.pt=Math.min(1,(w.pt||0)+dt/4.5);if(w.pt>=1)w.pst='on'}else if(w.pst==='down')w.pt=Math.max(0,(w.pt===undefined?1:w.pt)-dt/4);else w.pt=1;
+ const k=w.pt,p=Math.min(1,k/.85),P=stairPts(S),n=Math.min(3,Math.floor(p*4)),m4=p*4-n,A=toWorld(t,P[n]),E=toWorld(t,P[n+1]);let x=A.x+(E.x-A.x)*m4,z=A.z+(E.z-A.z)*m4;const y=S.fl*p+(w.oy||.9),D=deckPos(t,w.slot);
  if(k<.1&&w.pst==='up'){const m=k/.1;x=w.fx0+(x-w.fx0)*m;z=w.fz0+(z-w.fz0)*m}
  if(k>.85){const m=(k-.85)/.15;x+=(D.x-x)*m;z+=(D.z-z)*m}
  if(w.rb){w.rb.setTranslation({x,y,z},true);w.rb.setLinvel({x:0,y:0,z:0},true)}
  w.x=x;w.z=z;w.vx=w.vz=0;w.gy=S.fl*p;
- if(w.pst!=='on')w.rot=(a+(w.pst==='up'?1:-1)*Math.PI/2)*180/Math.PI;else if(!w.slot){w.rot=D.g*180/Math.PI;if(w.vy!==undefined)w.vy=w.rot}
+ if(w.pst!=='on')w.rot=Math.atan2(E.x-A.x,E.z-A.z)*180/Math.PI+(w.pst==='up'?0:180);else if(!w.slot){w.rot=D.g*180/Math.PI;if(w.vy!==undefined)w.vy=w.rot}
  if(w.pst==='down'&&w.pt<=0){if(w.rb)w.rb.setTranslation({x:F.x,y:(w.oy||.9)+.05,z:F.z},true);grNormal(w);w.pst=null;w.post=null;const n=w.next;w.next=null;if(n&&stairOf(n))takePost(w,n)}}}
