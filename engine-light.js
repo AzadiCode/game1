@@ -49,8 +49,8 @@ function updateLights(F){const D=_D=gatherLights(F);
  _prev=new Set(all.filter(Boolean).map(d=>d.key));
  // vision sources (black-fog reveal): nearest 8 lights flagged `vision`
  const A=VIS.src.value,vs=D.filter(d=>d.vis&&d.lv>.05).sort((a,b)=>((a.x-F.x)**2+(a.z-F.z)**2)-((b.x-F.x)**2+(b.z-F.z)**2));let k=0;
- if(playing)for(const u of survList){if(k>=4)break;A[k++].set(u.x,u.z,u.vr||10,1)}   // survivors clear the mist around themselves (no light)
- for(const d of vs){if(k>=8)break;A[k++].set(d.x,d.z,d.rg*.95*(1+.1*(d.fl-1)),d.vs)}
+ if(playing)for(const u of survList){if(k>=4)break;A[k++].set(u.x,u.z,u.vr||6.5,1)}   // survivors clear the mist around themselves (no light)
+ for(const d of vs){if(k>=8)break;A[k++].set(d.x,d.z,d.rg*.7*(1+.1*(d.fl-1)),d.vs)}
  for(;k<8;k++)A[k].set(0,0,1,0)}
 // ---------- Editor gizmo: light range ring on the selected object ----------
 const lring=new THREE.Mesh(new THREE.RingGeometry(.985,1,72),new THREE.MeshBasicMaterial({color:0xffee55,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));lring.rotation.x=-Math.PI/2;lring.position.y=.07;lring.visible=false;S.add(lring);

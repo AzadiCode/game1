@@ -100,6 +100,9 @@ wallDef({id:'wall_metal',name:'Metal barrier',icon:'🔩',desc:'Riveted steel pl
  mid:()=>[['frame',B(.4,.06,.4,0,.03,0),1],['frame',B(.24,1.22,.24,0,.67,0),1],['hazard',B(.3,.08,.3,0,1.3,0),1]]});
 
 // ---------- towers: hub nodes (walls attach to them) with a turret + a light ----------
+// R33: tower stairs. Local +Z = stairs side (the object is rotated so it faces the base, see towerRotFor). zs = foot distance, fl = platform height, p = where the soldier stands. Visual only (no collider).
+window.STAIR={tower_stone:{zs:3.2,fl:2.9,n:8,e:.5,p:.12,w:.62},tower_wood:{zs:3.0,fl:2.45,n:7,e:.5,p:.1,w:.62}};
+function stairGeo(S){const l=[],run=(S.zs-S.e)/S.n;for(let i=0;i<S.n;i++){const h=(i+1)*S.fl/S.n;l.push(B(S.w,h,run*1.02,0,h/2,S.zs-(i+.5)*run))}const m=mergeGeos(l);uvWorld(m,0,0,.7);return m}
 function ringBoxes(n,r,w,h,d,y){const l=[];for(let i=0;i<n;i++){const g=B(w,h,d,0,y,r);g.rotateY(i/n*Math.PI*2);l.push(g)}return l}
 def('tower_stone',{name:'Stone tower',icon:'🏰',desc:'Round stone tower with battlements and a brazier. Shoots enemies, lights the night.',cost:8,hp:30,dim:{h:3.4,r:.6},
  connect:{group:'wall',cell:1,mode:'hub',snap:true},turret:{range:11,rate:1.15,dmg:1.2,h:3.1,color:0xff9a3c},
@@ -109,7 +112,7 @@ def('tower_stone',{name:'Stone tower',icon:'🏰',desc:'Round stone tower with b
   const mer=mergeGeos(ringBoxes(10,.55,.2,.3,.14,3.05));uvWorld(mer,0,0,.5);
   const slits=mergeGeos([...[0,1,2,3].map(i=>{const q=B(.07,.34,.12,0,1.75,.5);q.rotateY(i*Math.PI/2+Math.PI/4);return q}),...[0,1,2,3].map(i=>{const q=B(.07,.3,.12,0,2.35,.49);q.rotateY(i*Math.PI/2);return q})]);
   const dr=B(.34,.62,.1,0,.62,.55);uvWorld(dr,0,0,1);
-  g.add(mesh(mergeGeos([sg,shaft]),st),mesh(corb,cap),mesh(mer,st),mesh(slits,dark),mesh(dr,door),mesh(mergeGeos([CYL(.04,.05,.3,8,3.05),CYL(.22,.12,.14,14,3.27)]),iron));
+  g.add(mesh(stairGeo(STAIR.tower_stone),st),mesh(mergeGeos([sg,shaft]),st),mesh(corb,cap),mesh(mer,st),mesh(slits,dark),mesh(dr,door),mesh(mergeGeos([CYL(.04,.05,.3,8,3.05),CYL(.22,.12,.14,14,3.27)]),iron));
   const emb=mesh(new THREE.SphereGeometry(.15,12,8),coal);emb.scale.y=.6;emb.position.y=3.33;g.add(emb);g.userData.glow=[emb];g.userData.glowI=2;return g}});
 def('tower_wood',{name:'Wood watchtower',icon:'🗼',desc:'Timber lookout on four legs with a shingled roof and a lantern.',cost:5,hp:16,dim:{h:4.2,w:.95},
  connect:{group:'wall',cell:1,mode:'hub',snap:true},turret:{range:9.5,rate:1,dmg:1,h:2.6,color:0xffb04a},
@@ -122,6 +125,6 @@ def('tower_wood',{name:'Wood watchtower',icon:'🗼',desc:'Timber lookout on fou
   bm.push(B(1.22,.1,1.22,0,2.4,0));for(const y of[2.75,3.05])for(const s of[-1,1])bm.push(B(1.12,.05,.05,0,y,s*.55),B(.05,.05,1.12,s*.55,y,0));
   const bmg=mergeGeos(bm);uvWorld(bmg,0,0,.8);
   const roof=scaleUV(CONE(.98,.75,4,4.05,Math.PI/4),2,1.2);
-  g.add(mesh(mergeGeos(legs.concat(post)),lg),mesh(bmg,pl),mesh(roof,rf));
+  g.add(mesh(stairGeo(STAIR.tower_wood),pl),mesh(mergeGeos(legs.concat(post)),lg),mesh(bmg,pl),mesh(roof,rf));
   const l=mesh(new THREE.BoxGeometry(.15,.2,.15),lamp);l.position.y=3.3;g.add(l);g.userData.glow=[l];g.userData.glowI=2.2;return g}});
 })();

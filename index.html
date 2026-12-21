@@ -115,6 +115,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 #pb{position:fixed;z-index:12;left:12px;bottom:calc(var(--sab) + 16px);display:none;flex-direction:column;gap:6px}
 #pb button{padding:0 16px;height:40px;border-radius:9px;font-weight:700;font-size:13px;background:var(--pn);border:1px solid var(--ln);box-shadow:var(--sh)}
 #pb button.on{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+#bconf{position:fixed;z-index:12;right:12px;bottom:calc(var(--sab) + 16px);display:none;flex-direction:column;gap:6px}#bconf button{padding:0 16px;height:44px;border-radius:9px;font-weight:700;font-size:13px;background:var(--pn);border:1px solid var(--ln);box-shadow:var(--sh)}#bconf #bok{background:var(--ac);color:var(--acf);border-color:var(--ac)}#bconf #bok.bad{background:#ff6a6a;border-color:#ff6a6a;color:#fff}
 /* sheet header/body primitives (drawer · env · project) */
 .sh-h{position:relative;display:flex;align-items:center;gap:4px;padding:12px 10px 4px 12px}
 .grab{position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--trk)}
@@ -250,6 +251,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 </div></div>
 
 <div id="pb"><button id="bw">Wall</button><button id="bt">Tower</button><button id="bs">🎨 Stone</button></div>
+<div id="bconf"><button id="bok">✓ Build</button><button id="bun">↶ Undo</button><button id="bno">✕ Cancel</button></div>
 <input id="file" type="file" accept=".glb,.gltf" hidden>
 <select id="asel" hidden></select>
 <select id="psel" hidden></select>
@@ -273,40 +275,41 @@ setTimeout(function(){var e=document.getElementById('msg');if(e&&e.textContent==
 </script>
 <script>const PLAY_ONLY=false,PROJECT=null;</script>
 <script src="model-soldier.js"></script>
-<script src="engine-core.js?v=32"></script>
-<script src="engine-vision.js?v=32"></script>
-<script src="engine-env.js?v=32"></script>
-<script src="engine-light.js?v=32"></script>
-<script src="engine-fx.js?v=32"></script>
-<script src="world-objects.js?v=32"></script>
-<script src="world-assets.js?v=32"></script>
-<script src="world-materials.js?v=32"></script>
-<script src="engine-traits.js?v=32"></script>
-<script src="world-structures.js?v=32"></script>
-<script src="world-compose.js?v=32"></script>
-<script src="ui-inspector.js?v=32"></script>
-<script src="editor-input.js?v=32"></script>
-<script src="editor-gizmo.js?v=32"></script>
-<script src="editor-undo.js?v=32"></script>
-<script src="physics.js?v=32"></script>
-<script src="play-mode.js?v=32"></script>
-<script src="game-motion.js?v=32"></script>
-<script src="game-weapons.js?v=32"></script>
-<script src="game-ai.js?v=32"></script>
-<script src="game-strategy.js?v=32"></script>
-<script src="game-flow.js?v=32"></script>
-<script src="game-runtime.js?v=32"></script>
-<script src="ui-panel.js?v=32"></script>
-<script src="editor-shell.js?v=32"></script>
-<script src="panel-hierarchy.js?v=32"></script>
-<script src="panel-inspector.js?v=32"></script>
-<script src="panel-assets.js?v=32"></script>
-<script src="panel-compose.js?v=32"></script>
-<script src="panel-material.js?v=32"></script>
-<script src="panel-traits.js?v=32"></script>
-<script src="panel-flow.js?v=32"></script>
-<script src="panel-env.js?v=32"></script>
-<script src="panel-console.js?v=32"></script>
-<script src="save-export.js?v=32"></script>
-<script src="app-main.js?v=32"></script>
+<script src="engine-core.js?v=33"></script>
+<script src="engine-vision.js?v=33"></script>
+<script src="engine-env.js?v=33"></script>
+<script src="engine-light.js?v=33"></script>
+<script src="engine-fx.js?v=33"></script>
+<script src="world-objects.js?v=33"></script>
+<script src="world-assets.js?v=33"></script>
+<script src="world-materials.js?v=33"></script>
+<script src="engine-traits.js?v=33"></script>
+<script src="world-structures.js?v=33"></script>
+<script src="world-compose.js?v=33"></script>
+<script src="ui-inspector.js?v=33"></script>
+<script src="editor-input.js?v=33"></script>
+<script src="editor-gizmo.js?v=33"></script>
+<script src="editor-undo.js?v=33"></script>
+<script src="physics.js?v=33"></script>
+<script src="play-mode.js?v=33"></script>
+<script src="game-motion.js?v=33"></script>
+<script src="game-weapons.js?v=33"></script>
+<script src="game-ai.js?v=33"></script>
+<script src="game-strategy.js?v=33"></script>
+<script src="game-garrison.js?v=33"></script>
+<script src="game-flow.js?v=33"></script>
+<script src="game-runtime.js?v=33"></script>
+<script src="ui-panel.js?v=33"></script>
+<script src="editor-shell.js?v=33"></script>
+<script src="panel-hierarchy.js?v=33"></script>
+<script src="panel-inspector.js?v=33"></script>
+<script src="panel-assets.js?v=33"></script>
+<script src="panel-compose.js?v=33"></script>
+<script src="panel-material.js?v=33"></script>
+<script src="panel-traits.js?v=33"></script>
+<script src="panel-flow.js?v=33"></script>
+<script src="panel-env.js?v=33"></script>
+<script src="panel-console.js?v=33"></script>
+<script src="save-export.js?v=33"></script>
+<script src="app-main.js?v=33"></script>
 </body></html>

@@ -1,7 +1,7 @@
 // GAME RUNTIME: per-frame game logic `runtime(dt)` (player/orders, shooting, towers, spawning, zombie AI, worker AI, camera follow, HUD) + `gameStart/gameEnd`. NO lighting code.
 // Helpers: game-ai.js (roles/spawn/roam) · game-weapons.js · game-strategy.js (orders/building) · game-motion.js (steering/animation)
 let core=null,fireR=9;   // core = the campfire object (engine prefab 'fire'); fireR = base radius that grows with workers/walls/towers
-const BUILD='R32',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
+const BUILD='R33',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
 const hitObj=h=>{const rb=h.collider.parent();return rb&&objs.find(q=>q.rb&&q.rb.handle===rb.handle)};
 const tgt=new THREE.Mesh(new THREE.RingGeometry(.25,.4,24),new THREE.MeshBasicMaterial({color:0xffee55,side:THREE.DoubleSide}));tgt.rotation.x=-Math.PI/2;tgt.position.y=.03;tgt.visible=false;S.add(tgt);
 function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclick();$('play').onclick();return}T+=dt;
@@ -25,8 +25,8 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
  // ---- zombies: notice, shamble, curve toward target, separate, wind-up attacks ----
  for(const o of zs){const c=o.comps;o.cd-=dt;o.stun=(o.stun||0)-dt;if(o.spdK===undefined){o.spdK=rnd(.85,1.15);o.ph=Math.random()*6.28;o.wT=0;o.notice=0}
   const sense=c.range*(night?1.3:1)*(goalOf(o)==='wander'?.5:1);let best=null,bd=1e9;
-  if(!over){for(const w of surv){const d=Math.hypot(w.x-o.x,w.z-o.z);if(d<bd){bd=d;best=w}}}
-  let tt=o.tg&&!o.tg.dead&&o.tg.rb&&!over?o.tg:null;
+  if(!over){for(const w of surv){const u=(w.pst&&w.pst!=='go'&&stairOf(w.post))?w.post:w,d=Math.hypot(u.x-o.x,u.z-o.z);if(d<bd){bd=d;best=u}}}
+  let tt=o.tg&&!o.tg.dead&&o.tg.rb&&!over?o.tg:null;if(tt&&tt.pst&&tt.pst!=='go'&&stairOf(tt.post))tt=tt.post;
   if(tt){const d0=Math.hypot(tt.x-o.x,tt.z-o.z);if(best&&best!==tt&&bd<d0*.7)tt=best;else if(d0>sense*1.7)tt=null}
   else if(best&&bd<sense){tt=best;o.notice=rnd(.35,.8)}
   o.tg=tt;
@@ -52,9 +52,9 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
   else if(w.cmd){const cx=w.cmd.x-w.x,cz=w.cmd.z-w.z,cd=Math.hypot(cx,cz);ordered=true;if(cd>.5){w.state='cmd';const a=Math.min(1,.4+cd/2);const cs=roleOf(w)==='worker'?WK.cmd:4.2;dvx=cx/cd*cs*a;dvz=cz/cd*cs*a;if(w.job){w.job.claimedBy=null;w.job=null}}else{w.cmd=null;w.ctl=5}}
   else if(isSel){w.ctl=5;ordered=true;w.state='sel'}                 // selected + no pending order: stands and waits (soldiers still shoot)
   else if(w.ctl>0){w.ctl-=dt;ordered=true;w.state='hold'}              // 5 s after the last order it holds the spot (and fights), then natural AI
-  const role=roleOf(w),soldier=role==='soldier',canFight=soldier;let en=null,ed=1e9;const RG=style==='ranged'?10.5:7.5;
+  const role=roleOf(w),soldier=role==='soldier',canFight=soldier;let en=null,ed=1e9;const RG=(style==='ranged'?10.5:7.5)+(w.pst==='on'?GAR_RANGE:0);
   if(canFight)for(const z of zs){const q=Math.hypot(z.x-w.x,z.z-w.z);if(q<ed){ed=q;en=z}}
-  if(en&&(ed>RG||(!ordered&&dc>ZR+10)))en=null;   // R16: auto soldiers drop targets that pull them away from the fire   // R14: in auto mode a soldier lets go of a target once it is too far from the base
+  if(en&&(ed>RG||(!ordered&&!w.pst&&dc>ZR+10)))en=null;   // R16: auto soldiers drop targets that pull them away from the fire   // R14: in auto mode a soldier lets go of a target once it is too far from the base
   // worker: never fights, runs away from zombies as far as possible (leans toward the fire/soldiers)
   let fleeing=false;
   if(!soldier&&(!ordered||w.state==='hold')){let ax=0,az=0,fd=1e9;for(const z of zs){const q=Math.hypot(w.x-z.x,w.z-z.z)||.1;if(q<8){const k=(8-q)/8/q;ax+=(w.x-z.x)*k;az+=(w.z-z.z)*k;if(q<fd)fd=q}}
@@ -66,6 +66,7 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
     else{const fl=Math.hypot(w.fdx,w.fdz)||1;dvx=w.fdx/fl*WK.flee;dvz=w.fdz/fl*WK.flee}}}
   if(!ordered&&!fleeing){
    if(soldier){
+    if(!w.post&&style==='ranged'&&w!==player&&performance.now()>(w.noPost||0)){const pt=freePostFor(w,45);if(pt)takePost(w,pt)}   // R33: no tower stays empty - free ranged soldiers take posts on their own
     if(en){w.state='fight';const ex=(en.x-w.x)/ed,ez=(en.z-w.z)/ed;
      if(dc>ZR+3){dvx=hx/dc*2.8;dvz=hz/dc*2.8}   // too far from the fire: falls back toward it while still shooting
      else if(style==='melee'){if(ed>1.3&&dc<ZR+2){dvx=ex*3.6;dvz=ez*3.6}}
@@ -80,6 +81,7 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
      if(jd>1.5){const a=Math.min(1,.4+(jd-1.5)/1.5);dvx=jx/jd*WK.gather*a;dvz=jz/jd*WK.gather*a}
      else if(w.cd<=0){w.cd=1;w.kick=.35;w.job.hp-=1;w.job.shk=.25;w.job.mesh.scale.multiplyScalar(.93);if(w.job.hp<=0){destroy(w.job);w.job=null}}}
     else{w.state='idle';face=core;const v=dc>ZR+4?{x:hx/dc*2.2,z:hz/dc*2.2}:roam(w,dt,ZR);if(v){dvx=v.x;dvz=v.z}}}}
+  if(w.pst==='go'){const m=postWalk(w);dvx=m.x;dvz=m.z}   // walking to the foot of the stairs (still shoots on the way)
   // ---- ammo / reload (AK, Colt) ----
   const wp=WPN[weaponOf(w)]||WPN.std;if(wp.mag){if(w.ammo===undefined)w.ammo=wp.mag;if(w.rld>0){w.rld-=dt;if(w.rld<=0){w.ammo=wp.mag;w.kick=-.1}}else if(!en&&w.ammo<wp.mag*.5&&!w.rldT)w.rldT=1.5;
    if(w.rldT>0){w.rldT-=dt;if(w.rldT<=0){w.rldT=0;if(!(w.rld>0)&&!en){w.rld=wp.reload;w.kick=.3}}}}   // idle top-up reload when under half a mag and no enemy
@@ -91,16 +93,17 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
      else w.shootCd=rnd(.34,.5);
      const a=Math.atan2(dx,dz)+(Math.random()-.5)*((wp.spread||.05)+.06*Math.min(1,Math.hypot(w.vx||0,w.vz||0)/5)),sx=Math.sin(a),sz=Math.cos(a),p0=w.rb.translation(),y=en.rb.translation().y;
      const hit=W.castRay(new RAPIER.Ray({x:p0.x+sx*.45,y,z:p0.z+sz*.45},{x:sx,y:0,z:sz}),25,true,undefined,undefined,undefined,w.rb,onlyFoe),dm=wp.dmg||1;
-     const t2=hit&&hitObj(hit);shoot(p0.x+sx*.55,1.05,p0.z+sz*.55,sx,sz,Math.max(.1,(hit?hit.toi:25)-.1),{color:wp.color||0xffd27a,spd:wp.spd||75,y1:hit?y:1.05,onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,sx,sz,dm)}});
-     w.kick=-.16;pulse(p0.x+sx*.7,1.1,p0.z+sz*.7,{color:0xfff0c0,intensity:(wp.fl||.8),range:9,dur:.07});noise(w.x,w.z,17)}}
+     const t2=hit&&hitObj(hit);shoot(p0.x+sx*.55,1.05+(w.gy||0),p0.z+sz*.55,sx,sz,Math.max(.1,(hit?hit.toi:25)-.1),{color:wp.color||0xffd27a,spd:wp.spd||75,y1:hit?y:1.05+(w.gy||0),onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,sx,sz,dm)}});
+     w.kick=-.16;pulse(p0.x+sx*.7,1.1+(w.gy||0),p0.z+sz*.7,{color:0xfff0c0,intensity:(wp.fl||.8),range:9,dur:.07});noise(w.x,w.z,17)}}
    else if(ed<1.7&&w.atkCd<=0){w.atkCd=rnd(.8,1.05);w.kick=.4;bulletHit(en,dx,dz);noise(w.x,w.z,9)}}
-  steer(w,dvx,dvz,(w.state==='guard'||w.state==='idle')?3:w===player?9:fleeing?WK.facc:!soldier?WK.acc:8,dt);const sv=Math.hypot(w.vx||0,w.vz||0);
+  if(w.pst==='up'||w.pst==='on'||w.pst==='down'){w.vx=w.vz=0}else steer(w,dvx,dvz,(w.state==='guard'||w.state==='idle')?3:w===player?9:fleeing?WK.facc:!soldier?WK.acc:8,dt);const sv=Math.hypot(w.vx||0,w.vz||0);
   if(en&&canFight)w.rot=Math.atan2(en.x-w.x,en.z-w.z)*180/Math.PI;else if(fleeing&&w.rxT>0){}else if(sv>.5)w.rot=Math.atan2(w.vx,w.vz)*180/Math.PI;else if(face)w.rot=Math.atan2(face.x-w.x,face.z-w.z)*180/Math.PI}
 
  popT-=dt;if(popT<=0){popT=30;if(wood>=5&&surv.length<8){wood-=5;spawnWorker(Math.random()*6.28)}}
  flowTick(dt);   // R28: visual behaviour flows assigned to objects (game-flow.js) — data-driven, runs only on objects that carry comps.flow
  // ---- apply smoothed velocities (+ decaying knockback), then physics ----
- for(const o of objs){if(o.dead||!o.rb)continue;if(o!==player&&!isUnit(o))continue;const k=Math.exp(-7*dt);o.kbx=(o.kbx||0)*k;o.kbz=(o.kbz||0)*k;o.rb.setLinvel({x:(o.vx||0)+o.kbx,y:o.rb.linvel().y,z:(o.vz||0)+o.kbz},true)}
+ garrisonTick(dt);   // R33: soldiers on towers are moved by hand (sensor, no gravity)
+ for(const o of objs){if(o.dead||!o.rb)continue;if(o!==player&&!isUnit(o))continue;if(o.pst&&o.pst!=='go')continue;const k=Math.exp(-7*dt);o.kbx=(o.kbx||0)*k;o.kbz=(o.kbz||0)*k;o.rb.setLinvel({x:(o.vx||0)+o.kbx,y:o.rb.linvel().y,z:(o.vz||0)+o.kbz},true)}
  acc=Math.min(acc+dt,.1);while(acc>=1/60){W.step();acc-=1/60}
  for(const o of objs){if(o.dead){fallAnim(o,dt);continue}const unit=o===player||isUnit(o);
   if(!o.rb||(!unit&&o.comps.body!=='dynamic')){if(o.shk>0){o.shk-=dt;o.mesh.rotation.z=o.shk>0?Math.sin(T*55)*.06*o.shk/.25:0}continue}
@@ -108,13 +111,13 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
   if(unit)animUnit(o,t,dt);else{o.mesh.position.set(t.x,t.y-o.oy,t.z);const q=o.rb.rotation();o.mesh.quaternion.set(q.x,q.y,q.z,q.w)}}
  // ---- R10: camera does NOT auto-follow any unit; it only follows when the player walks with the keyboard ----
  if(performance.now()-lastPan>2200&&(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright)){const kf=1-Math.pow(.08,dt);cam.t.x+=(player.x+(player.vx||0)*.35-cam.t.x)*kf;cam.t.z+=(player.z+(player.vz||0)*.35-cam.t.z)*kf;clampCam()}
- updSel();drawDebug();msg(BUILD+' · '+(over?'ALL SURVIVORS DEAD · kills '+kills+(PLAY_ONLY?' · restarting…':' · press Stop'):'Survivors '+surv.length+' · 🪵'+wood+' · Kills '+kills+' · Wave '+wave+(night?' 🌙':' ☀')+' · 🔥'+fireR.toFixed(0)+(bmode?(bmode==='wall'?' · drag on ground: draw barbed wire':' · tap ground: build '+bmode):'')+((()=>{const u=selU[0],q=u&&WPN[weaponOf(u)];return q&&q.mag?' · 🔫 '+(u.rld>0?'reloading…':(u.ammo===undefined?q.mag:u.ammo)+'/'+q.mag):''})())+(selU.length?' · '+selU.length+' selected → tap anywhere to send · tap unit again / double-tap empty = unselect':'')+(T<10?' · tap a survivor = select, then tap ground/tree = order (stays selected) · double-tap a survivor = select all of its kind · double-tap empty = unselect · drag=pan · pinch=zoom · twist=rotate':'')));
+ updSel();pendTick();drawDebug();msg(BUILD+' · '+(over?'ALL SURVIVORS DEAD · kills '+kills+(PLAY_ONLY?' · restarting…':' · press Stop'):'Survivors '+surv.length+' · 🪵'+wood+' · Kills '+kills+' · Wave '+wave+(night?' 🌙':' ☀')+' · 🔥'+fireR.toFixed(0)+(bmode?(bmode==='wall'?' · drag = straight wall preview, then ✓ Build':' · tap = tower preview, then ✓ Build'):'')+((()=>{const u=selU[0],q=u&&WPN[weaponOf(u)];return q&&q.mag?' · 🔫 '+(u.rld>0?'reloading…':(u.ammo===undefined?q.mag:u.ammo)+'/'+q.mag):''})())+(selU.length?' · '+selU.length+' selected → tap anywhere to send · tap unit again / double-tap empty = unselect':'')+(T<10?' · tap a survivor = select, then tap ground/tree = order (stays selected) · double-tap a survivor = select all of its kind · double-tap empty = unselect · drag=pan · pinch=zoom · twist=rotate':'')));
  tgtT-=dt;tgt.visible=tgtT>0}
 
 // ---------- Game start/end hooks (called by Play/Stop). Resets unit state; the engine supplies fire, torch and day/night. ----------
-function gameStart(){objs.forEach(o=>{o.vx=o.vz=o.kbx=o.kbz=0;o.vy=undefined;o.fall=0;o.hitT=0;o.kick=0;o.atkT=0;o.tg=null;o.inv=null;o.shk=0;o.dp=0;o.notice=0;o.spdK=undefined;o.cmd=null;o.hold=0;o.ctl=0;o.atkCd=0;o.shootCd=0;o.ammo=undefined;o.rld=0;o.rldT=0;o.burstN=0;o.flowSt=null;o.flowMove=null});
+function gameStart(){objs.forEach(o=>{o.vx=o.vz=o.kbx=o.kbz=0;o.vy=undefined;o.fall=0;o.hitT=0;o.kick=0;o.atkT=0;o.tg=null;o.inv=null;o.shk=0;o.dp=0;o.notice=0;o.spdK=undefined;o.cmd=null;o.hold=0;o.ctl=0;o.atkCd=0;o.shootCd=0;o.ammo=undefined;o.rld=0;o.rldT=0;o.burstN=0;o.flowSt=null;o.flowMove=null;o.pst=null;o.post=null;o.garr=null;o.next=null;o.gy=0});BUILT.length=0;pendClear();
  player.surv=true;objs.forEach(o=>{if(o.type[0]==='a'&&teamOf(o)==='survivor')o.hp=10});   // the player is just one of the survivors
  fireR=9;core=objs.find(o=>o.type==='fire'&&!o.dead);if(!core){core=make('fire',player.x,player.z+2.8,0,1);spawned.push(core)}
  for(let i=0;i<ZSPAWN.first;i++)spawnFar(1);   // R10: a crowd is already on its way at start   // base = a campfire (user-placed one wins)
 }   // R4: the player carries NO light (only the campfire/towers light the night)
-function gameEnd(){objs.forEach(o=>o.mats&&flash(o,0));objs.forEach(o=>{o.fxR=o.fxS=o.fxBoost=undefined});if(player)delete player.fxLight;clearFX();objs.forEach(o=>{delete o.surv});selU.length=0;selRings.forEach(m=>m.visible=false);core=null}
+function gameEnd(){pendClear();BUILT.length=0;objs.forEach(o=>o.mats&&flash(o,0));objs.forEach(o=>{o.fxR=o.fxS=o.fxBoost=undefined});if(player)delete player.fxLight;clearFX();objs.forEach(o=>{delete o.surv});selU.length=0;selRings.forEach(m=>m.visible=false);core=null}

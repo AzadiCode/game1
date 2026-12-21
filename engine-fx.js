@@ -13,8 +13,8 @@ function shoot(x,y,z,dx,dz,dist,o){o=o||{};const col=o.color||0xffd27a,k=bulKit(
  if(o.flash!==false)spark(x,y,z,0,0,0,.07,1.5,col)}
 function tickFX(dt){
  for(let i=BUL.length-1;i>=0;i--){const b=BUL[i];b.t+=b.spd*dt;const d=Math.min(b.t,b.dist),px=b.x0+b.dx*d,pz=b.z0+b.dz*d;b.g.position.set(px,b.y+(b.y1-b.y)*(d/b.dist),pz);b.tail.scale.y=b.core.scale.y=Math.max(.05,Math.min(2.6,d));
-  if(b.t>=b.dist){if(b.hit)b.hit();pulse(px,b.y,pz,{color:b.col,intensity:1,range:6,dur:.14});spark(px,b.y,pz,0,0,0,.09,1.6,b.col);
-   for(let j=0;j<8;j++){const a=Math.random()*6.283,v=1.5+Math.random()*3.5;spark(px,b.y,pz,Math.cos(a)*v-b.dx*2,1+Math.random()*3,Math.sin(a)*v-b.dz*2,.25+Math.random()*.25,.3,b.col)}
+  if(b.t>=b.dist){if(b.hit)b.hit();pulse(px,b.g.position.y,pz,{color:b.col,intensity:1,range:6,dur:.14});spark(px,b.g.position.y,pz,0,0,0,.09,1.6,b.col);
+   for(let j=0;j<8;j++){const a=Math.random()*6.283,v=1.5+Math.random()*3.5;spark(px,b.g.position.y,pz,Math.cos(a)*v-b.dx*2,1+Math.random()*3,Math.sin(a)*v-b.dz*2,.25+Math.random()*.25,.3,b.col)}
    S.remove(b.g);BUL.splice(i,1)}}
  for(let i=SPK.length-1;i>=0;i--){const q=SPK[i];q.t-=dt;if(q.t<=0){S.remove(q.s);SPK.splice(i,1);continue}q.vy-=9*dt;q.s.position.x+=q.vx*dt;q.s.position.y=Math.max(.05,q.s.position.y+q.vy*dt);q.s.position.z+=q.vz*dt;q.s.scale.setScalar(q.size*(q.t/q.life))}}
 function clearFX(){for(const b of BUL)S.remove(b.g);for(const q of SPK)S.remove(q.s);BUL.length=0;SPK.length=0}
