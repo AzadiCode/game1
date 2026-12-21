@@ -1,18 +1,18 @@
 // GAME RUNTIME: per-frame game logic `runtime(dt)` (player/orders, shooting, towers, spawning, zombie AI, worker AI, camera follow, HUD) + `gameStart/gameEnd`. NO lighting code.
 // Helpers: game-ai.js (roles/spawn/roam) · game-weapons.js · game-strategy.js (orders/building) · game-motion.js (steering/animation)
 let core=null,fireR=9;   // core = the campfire object (engine prefab 'fire'); fireR = base radius that grows with workers/walls/towers
-const BUILD='R33',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
+const BUILD='R34',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
 const hitObj=h=>{const rb=h.collider.parent();return rb&&objs.find(q=>q.rb&&q.rb.handle===rb.handle)};
 const tgt=new THREE.Mesh(new THREE.RingGeometry(.25,.4,24),new THREE.MeshBasicMaterial({color:0xffee55,side:THREE.DoubleSide}));tgt.rotation.x=-Math.PI/2;tgt.position.y=.03;tgt.visible=false;S.add(tgt);
 function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclick();$('play').onclick();return}T+=dt;
  const dayF=ENV.dayF,night=dayF<.35,wave=1+(T/45|0);
  const structs=objs.filter(q=>q.comps.struct&&!q.dead&&q.rb),surv=objs.filter(q=>teamOf(q)==='survivor'&&!q.dead&&q.rb),zs=objs.filter(q=>teamOf(q)==='enemy'&&!q.dead&&q.rb);
  survList=surv;if(!surv.length)over=true;if(player.dead&&surv[0])player=surv[0];   // camera/HUD follow the first living survivor
- let sc=surv.length*.5;for(const s of structs)sc+=turretOf(s)?3:1;fireR+=(Math.min(40,9+sc*.75)-fireR)*(1-Math.pow(.4,dt));
+ let sc=surv.length*.5;for(const s of structs)sc+=turretOf(s)||stairOf(s)?3:1;fireR+=(Math.min(40,9+sc*.75)-fireR)*(1-Math.pow(.4,dt));
  {const cl=core.comps.light;core.fxR=cl?fireR*1.4/cl.range:1;core.fxS=.75+fireR/45}   // the engine turns these into fire light radius + flame size
  // (R7: no special player block - the player is just one of the survivors, see the survivors loop below)
  // ---- towers ----
- for(const s of structs){const tu=turretOf(s);if(!tu)continue;s.cd-=dt;if(s.flashT>0)s.flashT-=dt;s.fxBoost=s.flashT>0?1.5:0;if(s.cd>0)continue;let best=null,bd=tu.range;for(const z of zs){const q=Math.hypot(z.x-s.x,z.z-s.z);if(q<bd){bd=q;best=z}}
+ for(const s of structs){const tu=turretOf(s);if(!tu||stairOf(s))continue;s.cd-=dt;if(s.flashT>0)s.flashT-=dt;s.fxBoost=s.flashT>0?1.5:0;if(s.cd>0)continue;let best=null,bd=tu.range;for(const z of zs){const q=Math.hypot(z.x-s.x,z.z-s.z);if(q<bd){bd=q;best=z}}
   if(best){s.cd=rnd(.9,1.1)/Math.max(.1,tu.rate);const dx=(best.x-s.x)/bd,dz=(best.z-s.z)/bd,p0=s.rb.translation(),hit=W.castRay(new RAPIER.Ray({x:p0.x,y:best.rb.translation().y,z:p0.z},{x:dx,y:0,z:dz}),tu.range+.5,true,undefined,undefined,undefined,s.rb,onlyFoe);
    const t2=hit&&hitObj(hit);shoot(s.x+dx*.7,tu.h,s.z+dz*.7,dx,dz,Math.max(.1,(hit?hit.toi:tu.range+.5)-.7),{color:tu.color,spd:65,y1:hit?best.rb.translation().y:tu.h,onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,dx,dz,tu.dmg)}});s.flashT=.1}}
  // ---- manual chopping (any object with the Resource capability or a tree) ----

@@ -100,31 +100,41 @@ wallDef({id:'wall_metal',name:'Metal barrier',icon:'🔩',desc:'Riveted steel pl
  mid:()=>[['frame',B(.4,.06,.4,0,.03,0),1],['frame',B(.24,1.22,.24,0,.67,0),1],['hazard',B(.3,.08,.3,0,1.3,0),1]]});
 
 // ---------- towers: hub nodes (walls attach to them) with a turret + a light ----------
-// R33: tower stairs. Local +Z = stairs side (the object is rotated so it faces the base, see towerRotFor). zs = foot distance, fl = platform height, p = where the soldier stands. Visual only (no collider).
-window.STAIR={tower_stone:{zs:3.2,fl:2.9,n:8,e:.5,p:.12,w:.62},tower_wood:{zs:3.0,fl:2.45,n:7,e:.5,p:.1,w:.62}};
-function stairGeo(S){const l=[],run=(S.zs-S.e)/S.n;for(let i=0;i<S.n;i++){const h=(i+1)*S.fl/S.n;l.push(B(S.w,h,run*1.02,0,h/2,S.zs-(i+.5)*run))}const m=mergeGeos(l);uvWorld(m,0,0,.7);return m}
+// R34: SPIRAL stairs + wide deck (3 crew) + crewed gun. Local +Z = first step. rs = stair radius, fl = deck height, sw = sweep (rad). Visual only (no collider).
+window.STAIR={tower_stone:{rs:1.38,fl:2.9,n:15,sw:Math.PI*1.5},tower_wood:{rs:1.38,fl:2.45,n:13,sw:Math.PI*1.5}};STAIR.tower=STAIR.tower_stone;
+function stairGeo(S){const l=[],R=S.rs,at=(g,a)=>{g.rotateY(a);l.push(g)},pt=i=>{const a=(i+.5)/S.n*S.sw,h=(i+1)*S.fl/S.n;return{a,h,x:Math.sin(a)*(R+.3),z:Math.cos(a)*(R+.3)}};
+ for(let i=0;i<S.n;i++){const p=pt(i);at(B(.5,.08,.62,0,p.h-.04,R),p.a);at(B(.07,.07,.95,0,p.h-.12,R-.48),p.a);at(B(.05,.55,.05,0,p.h+.27,R+.3),p.a);
+  if(i%3===1)at(B(.09,p.h,.09,0,p.h/2,R+.24),p.a);
+  if(i){const q=pt(i-1);l.push(beamGeo(q.x,q.h+.54,q.z,p.x,p.h+.54,p.z,.045))}}
+ const m=mergeGeos(l);uvWorld(m,0,0,.7);return m}
+// mounted heavy gun (rotates; game-garrison.js aims + fires it only while a soldier mans it)
+function gunMount(fl){const g=new THREE.Group(),st=MT('Gun steel',null,{c:0x33363b,r:.45,m:.7}),pl=MT('Gun shield',null,{c:0x59634a,r:.7,m:.3}),br=MT('Ammo brass',null,{c:0xc79a3a,r:.35,m:.8});
+ g.name='gun';g.position.y=fl;
+ g.add(mesh(mergeGeos([CYL(.07,.11,1,8,.5),CYL(.24,.28,.08,12,.04),B(.2,.2,.55,0,1.1,0),B(.075,.075,.7,0,1.13,.6),B(.12,.12,.12,0,1.13,.98),B(.05,.18,.05,-.09,1.05,-.31),B(.05,.18,.05,.09,1.05,-.31),B(.04,.08,.04,0,1.24,.2)]),st),
+  mesh(mergeGeos([B(.27,.42,.05,-.2,1.17,.3),B(.27,.42,.05,.2,1.17,.3),B(.13,.14,.05,0,1.31,.3),B(.2,.2,.26,.24,.99,0)]),pl),
+  mesh(mergeGeos([0,1,2,3].map(i=>B(.035,.05,.1,.13+i*.035,1.13-i*.012,.02))),br));return g}
 function ringBoxes(n,r,w,h,d,y){const l=[];for(let i=0;i<n;i++){const g=B(w,h,d,0,y,r);g.rotateY(i/n*Math.PI*2);l.push(g)}return l}
-def('tower_stone',{name:'Stone tower',icon:'🏰',desc:'Round stone tower with battlements and a brazier. Shoots enemies, lights the night.',cost:8,hp:30,dim:{h:3.4,r:.6},
- connect:{group:'wall',cell:1,mode:'hub',snap:true},turret:{range:11,rate:1.15,dmg:1.2,h:3.1,color:0xff9a3c},
+def('tower_stone',{name:'Stone tower',icon:'🏰',desc:'Round stone tower with battlements and a brazier. Spiral stairs, crewed heavy gun, room for 3 soldiers.',cost:8,hp:30,dim:{h:3.4,r:.6},
+ connect:{group:'wall',cell:1,mode:'hub',snap:true},
  light(){return Object.assign(newLight('lamp'),{kind:'tower',color:0xff7a1a,range:16,intensity:.95,flicker:.15,h:3.5})},
  build(){const g=new THREE.Group(),st=MT('Tower stone',T.stone(),{ns:1.2}),cap=MT('Tower cap',T.slab(),{c:0xd9d2c4}),door=MT('Door',T.plank(),{ns:.8}),dark=MT('Slits',null,{c:0x0c0c0e,r:1}),iron=MT('Brazier',null,{c:0x2a2a2e,r:.5,m:.6}),coal=MT('Embers',null,{c:0x2a0d05,e:0xff5a14,ei:1.8,r:.9});
-  const sg=scaleUV(CYL(.56,.62,.4,24,.2),2.2,.4),shaft=scaleUV(CYL(.47,.54,2.3,24,1.55),2,1.5),corb=scaleUV(CYL(.64,.5,.2,24,2.8),2.2,.25);
-  const mer=mergeGeos(ringBoxes(10,.55,.2,.3,.14,3.05));uvWorld(mer,0,0,.5);
+  const sg=scaleUV(CYL(.56,.62,.4,24,.2),2.2,.4),shaft=scaleUV(CYL(.47,.54,2.3,24,1.55),2,1.5),corb=scaleUV(CYL(1.18,.52,.45,24,2.675),3,.4);
+  const mer=mergeGeos(ringBoxes(12,1.11,.34,.3,.13,3.05).filter((_,i)=>i!==9));uvWorld(mer,0,0,.5);
   const slits=mergeGeos([...[0,1,2,3].map(i=>{const q=B(.07,.34,.12,0,1.75,.5);q.rotateY(i*Math.PI/2+Math.PI/4);return q}),...[0,1,2,3].map(i=>{const q=B(.07,.3,.12,0,2.35,.49);q.rotateY(i*Math.PI/2);return q})]);
   const dr=B(.34,.62,.1,0,.62,.55);uvWorld(dr,0,0,1);
-  g.add(mesh(stairGeo(STAIR.tower_stone),st),mesh(mergeGeos([sg,shaft]),st),mesh(corb,cap),mesh(mer,st),mesh(slits,dark),mesh(dr,door),mesh(mergeGeos([CYL(.04,.05,.3,8,3.05),CYL(.22,.12,.14,14,3.27)]),iron));
-  const emb=mesh(new THREE.SphereGeometry(.15,12,8),coal);emb.scale.y=.6;emb.position.y=3.33;g.add(emb);g.userData.glow=[emb];g.userData.glowI=2;return g}});
-def('tower_wood',{name:'Wood watchtower',icon:'🗼',desc:'Timber lookout on four legs with a shingled roof and a lantern.',cost:5,hp:16,dim:{h:4.2,w:.95},
- connect:{group:'wall',cell:1,mode:'hub',snap:true},turret:{range:9.5,rate:1,dmg:1,h:2.6,color:0xffb04a},
+  g.add(mesh(stairGeo(STAIR.tower_stone),st),mesh(mergeGeos([sg,shaft]),st),mesh(corb,cap),mesh(mer,st),mesh(slits,dark),mesh(dr,door),mesh(mergeGeos([CYL(.04,.05,.3,8,3.3,.8,.8),CYL(.18,.1,.13,14,3.5,.8,.8)]),iron),gunMount(2.9));
+  const emb=mesh(new THREE.SphereGeometry(.15,12,8),coal);emb.scale.y=.6;emb.position.set(.8,3.56,.8);g.add(emb);g.userData.glow=[emb];g.userData.glowI=2;return g}});
+def('tower_wood',{name:'Wood watchtower',icon:'🗼',desc:'Timber lookout with spiral stairs, crewed gun and room for 3.',cost:5,hp:16,dim:{h:5.4,w:.95},
+ connect:{group:'wall',cell:1,mode:'hub',snap:true},
  light(){return Object.assign(newLight('lamp'),{kind:'tower',color:0xff8a2a,range:14,intensity:.85,flicker:.2,h:3.1})},
  build(){const g=new THREE.Group(),lg=MT('Legs',T.bark(),{ns:1.3}),pl=MT('Timber',T.plank(),{ns:.8}),rf=MT('Roof',T.shingle(),{ns:1.2}),lamp=MT('Lantern',null,{c:0x3a2a10,e:0xffa43a,ei:2,r:.7});
-  const legs=[],bm=[],X=.4;for(const sx of[-1,1])for(const sz of[-1,1])legs.push(scaleUV(CYL(.065,.085,2.35,8,1.175,sx*X,sz*X),1,2.4));
-  const post=[];for(const sx of[-1,1])for(const sz of[-1,1])post.push(scaleUV(CYL(.045,.045,1.35,6,3.05,sx*.55,sz*.55),1,1.4));
-  for(const y of[.5,1.4])for(const s of[-1,1]){bm.push(B(.96,.06,.06,0,y,s*X),B(.06,.06,.96,s*X,y,0))}
+  const legs=[],bm=[],X=.55;for(const sx of[-1,1])for(const sz of[-1,1])legs.push(scaleUV(CYL(.065,.085,2.35,8,1.175,sx*X,sz*X),1,2.4));
+  const post=[];for(const sx of[-1,1])for(const sz of[-1,1])post.push(scaleUV(CYL(.05,.05,2.2,6,3.5,sx*.78,sz*.78),1,1.4));
+  for(const y of[.5,1.4])for(const s of[-1,1]){bm.push(B(1.26,.06,.06,0,y,s*X),B(.06,.06,1.26,s*X,y,0))}
   for(const s of[-1,1]){bm.push(beamGeo(-X,.5,s*X,X,1.4,s*X,.05),beamGeo(X,.5,s*X,-X,1.4,s*X,.05),beamGeo(s*X,.5,-X,s*X,1.4,X,.05),beamGeo(s*X,.5,X,s*X,1.4,-X,.05))}
-  bm.push(B(1.22,.1,1.22,0,2.4,0));for(const y of[2.75,3.05])for(const s of[-1,1])bm.push(B(1.12,.05,.05,0,y,s*.55),B(.05,.05,1.12,s*.55,y,0));
+  bm.push(CYL(1.18,1.18,.1,8,2.4));for(const y of[2.75,3.05])for(const s of[-1,1]){bm.push(B(1.56,.05,.05,0,y,s*.78));if(s>0)bm.push(B(.05,.05,1.56,.78,y,0))};
   const bmg=mergeGeos(bm);uvWorld(bmg,0,0,.8);
-  const roof=scaleUV(CONE(.98,.75,4,4.05,Math.PI/4),2,1.2);
-  g.add(mesh(stairGeo(STAIR.tower_wood),pl),mesh(mergeGeos(legs.concat(post)),lg),mesh(bmg,pl),mesh(roof,rf));
-  const l=mesh(new THREE.BoxGeometry(.15,.2,.15),lamp);l.position.y=3.3;g.add(l);g.userData.glow=[l];g.userData.glowI=2.2;return g}});
+  const roof=scaleUV(CONE(1.45,.8,4,5,Math.PI/4),2,1.2);
+  g.add(mesh(stairGeo(STAIR.tower_wood),pl),mesh(mergeGeos(legs.concat(post)),lg),mesh(bmg,pl),mesh(roof,rf),gunMount(2.45));
+  const l=mesh(new THREE.BoxGeometry(.15,.2,.15),lamp);l.position.set(.74,3.5,.74);g.add(l);g.userData.glow=[l];g.userData.glowI=2.2;return g}});
 })();

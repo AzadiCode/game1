@@ -15,7 +15,7 @@ function skyFX(th,el,dayF,dt,structs){
  torchL.position.set(player.x,2.5,player.z);torchL.intensity=.15+.85*nightF;
  flashL.intensity=flashT>0?2.4*Math.min(1,flashT/.06):0;flashT-=dt;
  const A=VIS.src.value;A[0].set(core.x,core.z,fireR*(1+.1*(fl-1)),1);A[1].set(player.x,player.z,7.5,1);let k=2;
- for(const s of structs){if(s.type!=='tower')continue;const g=s.mesh.userData.glow;if(g)g.material.emissiveIntensity=nightF*(1+(s.flashT>0?1.5:0));if(k<8)A[k++].set(s.x,s.z,11,.95)}
+ for(const s of structs){if(s.type!=='tower')continue;const g=s.mesh.userData.glow;[].concat(g||[]).forEach(m=>{if(m.material&&m.material.emissive)m.material.emissiveIntensity=nightF*2});if(k<8)A[k++].set(s.x,s.z,11,.95)}
  for(;k<8;k++)A[k].set(0,0,1,0);
  if(fireG){fireG.scale.setScalar(.75+fireR/45);const f=fireG.userData.fl;for(let i=0;i<f.length;i++)f[i].scale.set(1+.1*Math.sin(T*13+i*2),.85+.3*Math.sin(T*17+i*1.7)+.1*Math.sin(T*29+i),1+.1*Math.cos(T*11+i))}}
 function initFX(){core={x:player.x,z:player.z};fireR=9;flashT=0;
