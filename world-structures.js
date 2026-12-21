@@ -101,7 +101,7 @@ wallDef({id:'wall_metal',name:'Metal barrier',icon:'🔩',desc:'Riveted steel pl
 
 // ---------- towers: hub nodes (walls attach to them) with a turret + a light ----------
 // R37: SIMPLE military watchtower: 4 legs, boarded deck with half-walls, pyramid roof, one two-flight stair (turns at a landing) on +Z. Visual only.
-window.STAIR={tower_stone:{fl:2.6},tower_wood:{fl:2.6}};STAIR.tower=STAIR.tower_stone;
+window.STAIR={tower_stone:{fl:2.6},tower_wood:{fl:2.6}};STAIR.tower=STAIR.tower_stone;window.stairPts=S=>stairPts(S);   // R38: game-garrison.js needs it outside this closure
 function stairPts(S){const h=S.fl/2;return[{x:-.8,z:1.78,y:0,t:0},{x:.8,z:1.78,y:h,t:.45},{x:.8,z:1.36,y:h,t:.55},{x:-.8,z:1.36,y:S.fl,t:1}]}
 function stairGeo(S){const P=stairPts(S),l=[];for(const[i,j,o]of[[0,1,.2],[2,3,0]]){const a=P[i],b=P[j],d=(b.x-a.x)/7,h=(b.y-a.y)/7;
   for(let n=0;n<7;n++)l.push(B(.25,.07,.38,a.x+d*(n+.5),a.y+h*(n+1)-.035,a.z));
