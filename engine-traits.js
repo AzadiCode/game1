@@ -62,7 +62,7 @@ trait('storage',{label:'Storage',icon:'🎒',desc:'A small per-object inventory 
 const TRAIT_ORDER=['connect','struct','turret','light','brain','health','damage','movement','resource','storage'];
 
 // glowing parts (o.mesh.userData.glow = [meshes]): brazier / lantern pulse at night, flash when the turret fires
-function traitsTick(dt){const t=performance.now()/1000,nf=ENV.nightF||0;for(const o of objs){const G=o.mesh.userData.glow;if(!G||o.dead)continue;const b=o.mesh.userData.glowI||1.6,k=(.4+.6*nf)*(1+.16*Math.sin(t*9+o.id)+.09*Math.sin(t*23+o.id*2))+(o.flashT>0?1.1:0);for(const m of G)m.material.emissiveIntensity=b*k}}
+function traitsTick(dt){const t=performance.now()/1000,nf=ENV.nightF||0;for(const o of objs){const G=o.mesh.userData.glow;if(!G||o.dead)continue;const b=o.mesh.userData.glowI||1.6,k=(.4+.6*nf)*(1+.16*Math.sin(t*9+o.id)+.09*Math.sin(t*23+o.id*2))+(o.flashT>0?1.1:0);for(const m of(Array.isArray(G)?G:[G])){const q=m&&m.material;if(q&&q.emissive)q.emissiveIntensity=b*k}}}   // R31: glow = single mesh OR array
 function traitsOnDeath(o){if(o.comps.connect)connUnreg(o)}
 
 // ---------- AUTO-CONNECT ----------

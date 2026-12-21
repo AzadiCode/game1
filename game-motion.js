@@ -1,7 +1,7 @@
 // Natural motion: steering, hurt/knockback, fall animations, unit procedural animation
 const angD=(a,b)=>((b-a+540)%360)-180,angLerp=(a,b,k)=>a+angD(a,b)*k,rnd=(a,b)=>a+Math.random()*(b-a);
 function steer(o,dx,dz,rate,dt){const k=1-Math.exp(-rate*dt);o.vx=(o.vx||0)+(dx-(o.vx||0))*k;o.vz=(o.vz||0)+(dz-(o.vz||0))*k}
-function flash(o,k){if(!o.mats){o.mats=[];o.mesh.traverse(m=>{const t=m.material;if(m.isMesh&&t&&!Array.isArray(t)&&t.emissive&&!t.userData.eye&&m!==o.mesh.userData.glow)o.mats.push(t)})}for(const t of o.mats){const b=t.userData.eb;if(k>0||!b)t.emissive.setRGB(k*.9,k*.12,k*.08);else t.emissive.copy(b)}}
+function flash(o,k){if(!o.mats){o.mats=[];o.mesh.traverse(m=>{const t=m.material;if(m.isMesh&&t&&!Array.isArray(t)&&t.emissive&&!t.userData.eye&&!(Array.isArray(o.mesh.userData.glow)?o.mesh.userData.glow:[o.mesh.userData.glow]).includes(m))o.mats.push(t)})}for(const t of o.mats){const b=t.userData.eb;if(k>0||!b)t.emissive.setRGB(k*.9,k*.12,k*.08);else t.emissive.copy(b)}}
 function destroy(o){if(o.dead)return;o.dead=true;traitsOnDeath(o);
  if(o.comps.resource&&o.comps.resource.kind==='wood')wood+=o.comps.resource.amount|0;else if(!o.comps.resource&&o.type==='tree')wood+=3;   // R28 harvestable: the Resource capability drops its amount (legacy trees = 3 wood)
  if(o.flowSt)o.flowSt=null;o.fall=1;o.fs=o.mesh.scale.x;o.fdir=Math.random()<.5?-1:1;if(o.rb){W.removeRigidBody(o.rb);o.rb=null}}

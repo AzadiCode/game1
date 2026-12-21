@@ -1,7 +1,7 @@
 // GAME RUNTIME: per-frame game logic `runtime(dt)` (player/orders, shooting, towers, spawning, zombie AI, worker AI, camera follow, HUD) + `gameStart/gameEnd`. NO lighting code.
 // Helpers: game-ai.js (roles/spawn/roam) · game-weapons.js · game-strategy.js (orders/building) · game-motion.js (steering/animation)
 let core=null,fireR=9;   // core = the campfire object (engine prefab 'fire'); fireR = base radius that grows with workers/walls/towers
-const BUILD='R30',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
+const BUILD='R31',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
 const hitObj=h=>{const rb=h.collider.parent();return rb&&objs.find(q=>q.rb&&q.rb.handle===rb.handle)};
 const tgt=new THREE.Mesh(new THREE.RingGeometry(.25,.4,24),new THREE.MeshBasicMaterial({color:0xffee55,side:THREE.DoubleSide}));tgt.rotation.x=-Math.PI/2;tgt.position.y=.03;tgt.visible=false;S.add(tgt);
 function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclick();$('play').onclick();return}T+=dt;

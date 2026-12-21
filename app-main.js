@@ -1,9 +1,11 @@
 // APP MAIN (LAST script): main loop `loop()`, physics init, startup. Must stay the last script in index.html.
 // ---------- Main loop ----------
 const clock=new THREE.Clock();
+// R31: guard() isolates each per-frame step: an error in one (bad object, odd material...) is reported (max 1 per 2s, in the status bar + Console) but no longer stops the frame, so the editor never goes black/locks.
+let _errT=0;const guard=(n,f)=>{try{f()}catch(e){const t=performance.now();if(t-_errT>2000){_errT=t;const msg=n+': '+(e&&e.message||e);const m=$('msg');if(m)m.textContent='⚠ '+msg;if(window.CONSOLE_LOG)CONSOLE_LOG('error',msg+(e&&e.stack?' @ '+(e.stack.split('\n')[1]||'').trim():''))}}};
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.1);
- if(!playing){const k=cam.d*dt*.8,r=(keys.d?1:0)-(keys.a?1:0),f=(keys.s?1:0)-(keys.w?1:0);if(r||f){pan(-r*k/.0016,-f*k/.0016)}if(keys.q)cam.yaw+=dt;if(keys.e)cam.yaw-=dt;updEdit(dt);engineFX(dt);traitsTick(dt);gizmoTick();COMPOSE.composeTick();R.render(S,editCam)}
- else{runtime(dt);updEdit(dt);engineFX(dt);traitsTick(dt);gizmoTick();COMPOSE.composeTick();R.render(S,gameCam)}}
+ if(!playing){const k=cam.d*dt*.8,r=(keys.d?1:0)-(keys.a?1:0),f=(keys.s?1:0)-(keys.w?1:0);if(r||f){pan(-r*k/.0016,-f*k/.0016)}if(keys.q)cam.yaw+=dt;if(keys.e)cam.yaw-=dt;guard('edit',()=>updEdit(dt));guard('fx',()=>engineFX(dt));guard('traits',()=>traitsTick(dt));guard('gizmo',gizmoTick);guard('compose',()=>COMPOSE.composeTick());guard('render',()=>R.render(S,editCam))}
+ else{guard('runtime',()=>runtime(dt));guard('edit',()=>updEdit(dt));guard('fx',()=>engineFX(dt));guard('traits',()=>traitsTick(dt));guard('gizmo',gizmoTick);guard('compose',()=>COMPOSE.composeTick());guard('render',()=>R.render(S,gameCam))}}
 let physMsg='',restored=0;
 function physInit(){return (window.rapierReady||Promise.resolve()).then(physInit0)}
 function physInit0(){const set=t=>{physMsg=t;const m=$('msg');if(m.textContent.startsWith('Editor'))m.textContent+=t};

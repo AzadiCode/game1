@@ -32,7 +32,7 @@ function gatherLights(F){const D=[];
 let FXdt=.016;
 // R29: a light's BRIGHTNESS and REACH come only from its own settings (L.range / L.intensity = what you see in the editor). Game state (walls/towers/workers -> fxR) only widens the fog-clear (vision) radius `rg`, never the light itself.
 function updateLights(F){const D=_D=gatherLights(F);
- for(const d of D)if(d.o){const g=d.o.mesh.userData.glow;if(g){g.material.emissive.setHex(d.col);g.material.emissiveIntensity=Math.min(3,d.lv)}}
+ for(const d of D)if(d.o){const g=d.o.mesh.userData.glow;if(g)for(const m of(Array.isArray(g)?g:[g])){const t=m&&m.material;if(t&&t.emissive){t.emissive.setHex(d.col);t.emissiveIntensity=Math.min(3,d.lv)}}}   // R31: glow = single mesh OR array; material may lack emissive
  const live=D.filter(d=>d.lv>.02).sort((a,b)=>b.score-a.score);
  const shN=ENV.shadows>=2?2:ENV.shadows>=1?1:0,sh=live.filter(d=>d.L.shadow).slice(0,shN),rest=live.filter(d=>!sh.includes(d)&&!d.L.shadow).slice(0,NPL-NSH);
  const assign=(slots,list)=>{const used=new Set(),want=new Set(list.map(d=>d.key)),res=new Array(slots.length).fill(null);
