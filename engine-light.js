@@ -26,10 +26,11 @@ function gatherLights(F){const D=[];
   D.push({key:o.id,o,L,lv,fl,rg,ri:L.range,x:mp.x+f*.09*Math.sin(FXT*9.3+p),y:mp.y+Math.max(L.h,L.shadow?2.5:0)*s+f*.12*Math.sin(FXT*13+p),z:mp.z+f*.09*Math.sin(FXT*7.1+p*2),col:L.color,vis:L.vision,vs:turretOf(o)?.95:1})}
  for(let i=PULSES.length-1;i>=0;i--){const q=PULSES[i];q.t-=FXdt;if(q.t<=0){PULSES.splice(i,1);continue}
   D.push({key:q.key,o:null,L:{shadow:0},lv:q.I*Math.min(1,q.t/(q.dur*.5)),fl:1,rg:q.range,x:q.x,y:q.y,z:q.z,col:q.color,vis:0,vs:0})}
- for(const b of BUL)D.push({key:b.key,o:null,L:{shadow:0},lv:.8,fl:1,rg:6,x:b.g.position.x,y:b.y,z:b.g.position.z,col:b.col,vis:0,vs:0})   // flying bullet = moving light
+ for(const b of BUL)D.push({key:b.key,o:null,L:{shadow:0},lv:.8,fl:1,rg:6,x:b.g.position.x,y:b.g.position.y,z:b.g.position.z,col:b.col,vis:0,vs:0})   // flying bullet = moving light
  for(const d of D){const dx=d.x-F.x,dz=d.z-F.z;d.score=d.lv*d.rg*d.rg/(60+dx*dx+dz*dz)*(_prev.has(d.key)?1.3:1)}
  return D}
 let FXdt=.016;
+// R32: fog-clear (vision) radius = rg*.95 (was *1.42) so the mist edge starts much closer to the base.
 // R29: a light's BRIGHTNESS and REACH come only from its own settings (L.range / L.intensity = what you see in the editor). Game state (walls/towers/workers -> fxR) only widens the fog-clear (vision) radius `rg`, never the light itself.
 function updateLights(F){const D=_D=gatherLights(F);
  for(const d of D)if(d.o){const g=d.o.mesh.userData.glow;if(g)for(const m of(Array.isArray(g)?g:[g])){const t=m&&m.material;if(t&&t.emissive){t.emissive.setHex(d.col);t.emissiveIntensity=Math.min(3,d.lv)}}}   // R31: glow = single mesh OR array; material may lack emissive
@@ -49,7 +50,7 @@ function updateLights(F){const D=_D=gatherLights(F);
  // vision sources (black-fog reveal): nearest 8 lights flagged `vision`
  const A=VIS.src.value,vs=D.filter(d=>d.vis&&d.lv>.05).sort((a,b)=>((a.x-F.x)**2+(a.z-F.z)**2)-((b.x-F.x)**2+(b.z-F.z)**2));let k=0;
  if(playing)for(const u of survList){if(k>=4)break;A[k++].set(u.x,u.z,u.vr||10,1)}   // survivors clear the mist around themselves (no light)
- for(const d of vs){if(k>=8)break;A[k++].set(d.x,d.z,d.rg*1.42*(1+.1*(d.fl-1)),d.vs)}
+ for(const d of vs){if(k>=8)break;A[k++].set(d.x,d.z,d.rg*.95*(1+.1*(d.fl-1)),d.vs)}
  for(;k<8;k++)A[k].set(0,0,1,0)}
 // ---------- Editor gizmo: light range ring on the selected object ----------
 const lring=new THREE.Mesh(new THREE.RingGeometry(.985,1,72),new THREE.MeshBasicMaterial({color:0xffee55,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));lring.rotation.x=-Math.PI/2;lring.position.y=.07;lring.visible=false;S.add(lring);

@@ -8,11 +8,11 @@ function bulKit(col){if(BKIT[col])return BKIT[col];const lin=h=>new THREE.Color(
  return BKIT[col]={tg,outer:mb(col,.5),core:mb(0xfff2c8,1),head:new THREE.SpriteMaterial({map:glowTex,color:lin(col),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})}}
 function spark(x,y,z,vx,vy,vz,life,size,col){const s=new THREE.Sprite(bulKit(col).head);s.position.set(x,y,z);s.scale.setScalar(size);S.add(s);SPK.push({s,vx,vy,vz,t:life,life,size})}
 function shoot(x,y,z,dx,dz,dist,o){o=o||{};const col=o.color||0xffd27a,k=bulKit(col),g=new THREE.Group(),tail=new THREE.Mesh(k.tg,k.outer),core=new THREE.Mesh(k.tg,k.core),head=new THREE.Sprite(k.head);
- core.scale.x=core.scale.z=.55;head.scale.setScalar(1.05);tail.frustumCulled=core.frustumCulled=false;g.add(tail,core,head);g.quaternion.setFromUnitVectors(_up,_bd.set(dx,0,dz).normalize());g.position.set(x,y,z);S.add(g);
- BUL.push({g,tail,core,x0:x,z0:z,y,dx,dz,dist:Math.max(.05,dist),t:0,spd:o.spd||70,hit:o.onHit,col,key:bulId++});
+ core.scale.x=core.scale.z=.55;head.scale.setScalar(1.05);tail.frustumCulled=core.frustumCulled=false;g.add(tail,core,head);g.quaternion.setFromUnitVectors(_up,_bd.set(dx*Math.max(.05,dist),(o.y1===undefined?y:o.y1)-y,dz*Math.max(.05,dist)).normalize());g.position.set(x,y,z);S.add(g);
+ BUL.push({g,tail,core,x0:x,z0:z,y,y1:o.y1===undefined?y:o.y1,dx,dz,dist:Math.max(.05,dist),t:0,spd:o.spd||70,hit:o.onHit,col,key:bulId++});
  if(o.flash!==false)spark(x,y,z,0,0,0,.07,1.5,col)}
 function tickFX(dt){
- for(let i=BUL.length-1;i>=0;i--){const b=BUL[i];b.t+=b.spd*dt;const d=Math.min(b.t,b.dist),px=b.x0+b.dx*d,pz=b.z0+b.dz*d;b.g.position.set(px,b.y,pz);b.tail.scale.y=b.core.scale.y=Math.max(.05,Math.min(2.6,d));
+ for(let i=BUL.length-1;i>=0;i--){const b=BUL[i];b.t+=b.spd*dt;const d=Math.min(b.t,b.dist),px=b.x0+b.dx*d,pz=b.z0+b.dz*d;b.g.position.set(px,b.y+(b.y1-b.y)*(d/b.dist),pz);b.tail.scale.y=b.core.scale.y=Math.max(.05,Math.min(2.6,d));
   if(b.t>=b.dist){if(b.hit)b.hit();pulse(px,b.y,pz,{color:b.col,intensity:1,range:6,dur:.14});spark(px,b.y,pz,0,0,0,.09,1.6,b.col);
    for(let j=0;j<8;j++){const a=Math.random()*6.283,v=1.5+Math.random()*3.5;spark(px,b.y,pz,Math.cos(a)*v-b.dx*2,1+Math.random()*3,Math.sin(a)*v-b.dz*2,.25+Math.random()*.25,.3,b.col)}
    S.remove(b.g);BUL.splice(i,1)}}
