@@ -13,3 +13,20 @@ function roam(w,dt,zr){w.rmT=(w.rmT||0)-dt;if(w.rmX===undefined){w.rmX=null;w.rm
  if(w.rmT<=0){if(w.rmX!==null||Math.random()<.4){w.rmX=null;w.rmT=rnd(6,14)}else{const a=Math.random()*6.283,d=rnd(2.5,Math.max(3,zr));w.rmX=core.x+Math.cos(a)*d;w.rmZ=core.z+Math.sin(a)*d;w.rmT=rnd(8,14)}}
  if(w.rmX!==null){const ox=w.rmX-w.x,oz=w.rmZ-w.z,od=Math.hypot(ox,oz);if(od<.6){w.rmX=null;w.rmT=rnd(6,14)}else{const a=Math.min(1,od/2.5);return{x:ox/od*1.15*a,z:oz/od*1.15*a}}}
  return null}
+
+// R35: PATHFINDING. 1x1 grid (same cells as walls). navTo(o,tx,tz) = unit direction around obstacles, or null = go straight (clear line, or no path: then o.noPath=true).
+const NAV={set:new Set(),t:-1e9},nk=(x,z)=>(x+512)*1024+(z+512);
+function navGrid(){const now=performance.now();if(now-NAV.t<500)return NAV.set;NAV.t=now;NAV.set=new Set();
+ for(const o of objs)if(!o.dead&&(o.comps.struct||o.type==='tree'||o.type==='rock'||o.type==='fire'))NAV.set.add(nk(Math.round(o.x),Math.round(o.z)));return NAV.set}
+function navClear(B,ax,az,bx,bz,gk,sk){const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz),n=Math.ceil(d/.25),px=d?-dz/d*.28:0,pz=d?dx/d*.28:0;
+ for(let i=1;i<=n;i++){const x=ax+dx*i/n,z=az+dz*i/n;for(const s of[-1,0,1]){const k=nk(Math.round(x+px*s),Math.round(z+pz*s));if(B.has(k)&&k!==gk&&k!==sk)return false}}return true}
+function navPath(B,sx,sz,gx,gz){const gk=nk(gx,gz),h=(x,z)=>{const a=Math.abs(x-gx),b=Math.abs(z-gz);return Math.max(a,b)+.41*Math.min(a,b)},S={x:sx,z:sz,g:0,f:h(sx,sz),p:null},open=[S],best=new Map([[nk(sx,sz),0]]);
+ for(let it=0;it<900&&open.length;it++){let m=0;for(let i=1;i<open.length;i++)if(open[i].f<open[m].f)m=i;const c=open[m];open[m]=open[open.length-1];open.pop();
+  if(c.x===gx&&c.z===gz){const l=[];for(let q=c;q.p;q=q.p)l.push(q);return l.reverse()}
+  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){if(!i&&!j)continue;const x=c.x+i,z=c.z+j,k=nk(x,z);if(B.has(k)&&k!==gk)continue;if(i&&j&&(B.has(nk(x,c.z))||B.has(nk(c.x,z))))continue;
+   const g=c.g+(i&&j?1.41:1);if(best.has(k)&&best.get(k)<=g)continue;best.set(k,g);open.push({x,z,g,f:g+h(x,z),p:c})}}
+ return null}
+function navTo(o,tx,tz){const now=performance.now(),B=navGrid();
+ if(!(now<o.navT)){o.navT=now+350+Math.random()*200;o.navP=null;o.noPath=false;const gx=Math.round(tx),gz=Math.round(tz),sx=Math.round(o.x),sz=Math.round(o.z),gk=nk(gx,gz),sk=nk(sx,sz);
+  if(!navClear(B,o.x,o.z,tx,tz,gk,sk)){const p=navPath(B,sx,sz,gx,gz);if(!p||!p.length)o.noPath=true;else{let w=p[0];for(let i=1;i<p.length&&i<12;i++){if(!navClear(B,o.x,o.z,p[i].x,p[i].z,gk,sk))break;w=p[i]}o.navP=w}}}
+ const w=o.navP;if(!w)return null;const dx=w.x-o.x,dz=w.z-o.z,d=Math.hypot(dx,dz);if(d<.3){o.navT=0;return null}return{x:dx/d,z:dz/d}}

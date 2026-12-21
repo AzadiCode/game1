@@ -17,7 +17,7 @@ const TAG_CHIPS=['survivor','enemy','resource','weapon','equipment','building','
 
 // ---------- geometry helpers (used by world-structures.js; world-space UVs keep textures continuous across neighbouring cells) ----------
 const boxGeo=(w,h,d,x=0,y=0,z=0)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);return g};
-function beamGeo(x0,y0,z0,x1,y1,z1,w,h){const d=new THREE.Vector3(x1-x0,y1-y0,z1-z0),L=d.length(),g=new THREE.BoxGeometry(w,h||w,L);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),d.normalize()));g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return g}
+function beamGeo(x0,y0,z0,x1,y1,z1,w,h){const d=new THREE.Vector3(x1-x0,y1-y0,z1-z0),L=d.length(),g=new THREE.BoxGeometry(w,h||w,L);g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),d.normalize())));g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);return g}
 function mergeGeos(list){let vc=0,ic=0;for(const g of list){vc+=g.attributes.position.count;ic+=g.index?g.index.count:g.attributes.position.count}
  const P=new Float32Array(vc*3),N=new Float32Array(vc*3),U=new Float32Array(vc*2),I=vc<65535?new Uint16Array(ic):new Uint32Array(ic);let vo=0,io=0;
  for(const g of list){const n=g.attributes.position.count;P.set(g.attributes.position.array,vo*3);N.set(g.attributes.normal.array,vo*3);U.set(g.attributes.uv.array,vo*2);

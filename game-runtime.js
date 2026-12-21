@@ -1,7 +1,7 @@
 // GAME RUNTIME: per-frame game logic `runtime(dt)` (player/orders, shooting, towers, spawning, zombie AI, worker AI, camera follow, HUD) + `gameStart/gameEnd`. NO lighting code.
 // Helpers: game-ai.js (roles/spawn/roam) · game-weapons.js · game-strategy.js (orders/building) · game-motion.js (steering/animation)
 let core=null,fireR=9;   // core = the campfire object (engine prefab 'fire'); fireR = base radius that grows with workers/walls/towers
-const BUILD='R34',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
+const BUILD='R35',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
 const hitObj=h=>{const rb=h.collider.parent();return rb&&objs.find(q=>q.rb&&q.rb.handle===rb.handle)};
 const tgt=new THREE.Mesh(new THREE.RingGeometry(.25,.4,24),new THREE.MeshBasicMaterial({color:0xffee55,side:THREE.DoubleSide}));tgt.rotation.x=-Math.PI/2;tgt.position.y=.03;tgt.visible=false;S.add(tgt);
 function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclick();$('play').onclick();return}T+=dt;
@@ -31,11 +31,11 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
   else if(best&&bd<sense){tt=best;o.notice=rnd(.35,.8)}
   o.tg=tt;
   const spd=c.speed*o.spdK*(.8+.4*Math.abs(Math.sin(o.ph)))*(o.stun>0?.25:1)*(night?1.12:1);let dvx=0,dvz=0,blocker=null;
-  if(tt)for(const s of structs){const bx=s.x-o.x,bz=s.z-o.z;if(Math.hypot(bx,bz)<1.9&&bx*(tt.x-o.x)+bz*(tt.z-o.z)>0){blocker=s;break}}
+  if(tt&&o.noPath)for(const s of structs){const bx=s.x-o.x,bz=s.z-o.z;if(Math.hypot(bx,bz)<1.9&&bx*(tt.x-o.x)+bz*(tt.z-o.z)>0){blocker=s;break}}
   if(tt){const dx=tt.x-o.x,dz=tt.z-o.z,dist=Math.hypot(dx,dz)||1,ux=dx/dist,uz=dz/dist;o.rot=Math.atan2(ux,uz)*180/Math.PI;
    if(o.notice>0){o.notice-=dt;o.state='notice'}
    else if(dist<1.8)o.state='attack';
-   else{o.state='chase';const h=(o.vy===undefined?o.rot:o.vy)*Math.PI/180,fx=Math.sin(h),fz=Math.cos(h),bl=dist<4?1:.3;let mx=fx*(1-bl)+ux*bl,mz=fz*(1-bl)+uz*bl;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;const al=Math.max(.3,fx*ux+fz*uz);dvx=mx*spd*al;dvz=mz*spd*al}}
+   else{o.state='chase';const h=(o.vy===undefined?o.rot:o.vy)*Math.PI/180,fx=Math.sin(h),fz=Math.cos(h),bl=dist<4?1:.3;let mx=fx*(1-bl)+ux*bl,mz=fz*(1-bl)+uz*bl;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;const al=Math.max(.3,fx*ux+fz*uz);dvx=mx*spd*al;dvz=mz*spd*al;const n=navTo(o,tt.x,tt.z);if(n){dvx=n.x*spd;dvz=n.z*spd;o.rot=Math.atan2(n.x,n.z)*180/Math.PI}}}
   else{o.state='idle';
    if(o.inv){o.inv.t-=dt;const dx=o.inv.x-o.x,dz=o.inv.z-o.z,d=Math.hypot(dx,dz)||1;if(d<2||o.inv.t<=0)o.inv=null;else{o.rot=Math.atan2(dx,dz)*180/Math.PI;dvx=dx/d*spd*(o.inv.f||.7);dvz=dz/d*spd*(o.inv.f||.7)}}
    else{o.wT-=dt;if(o.wT<=0){o.wT=rnd(2,5);if(night&&goalOf(o)!=='wander'&&Math.random()<.65)o.inv={x:core.x+rnd(-5,5),z:core.z+rnd(-5,5),t:20};else{o.wa=Math.random()*6.283;o.wm=Math.random()<.4?0:1}}
@@ -96,7 +96,8 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
      const t2=hit&&hitObj(hit);shoot(p0.x+sx*.55,1.05+(w.gy||0),p0.z+sz*.55,sx,sz,Math.max(.1,(hit?hit.toi:25)-.1),{color:wp.color||0xffd27a,spd:wp.spd||75,y1:hit?y:1.05+(w.gy||0),onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,sx,sz,dm)}});
      w.kick=-.16;pulse(p0.x+sx*.7,1.1+(w.gy||0),p0.z+sz*.7,{color:0xfff0c0,intensity:(wp.fl||.8),range:9,dur:.07});noise(w.x,w.z,17)}}
    else if(ed<1.7&&w.atkCd<=0){w.atkCd=rnd(.8,1.05);w.kick=.4;bulletHit(en,dx,dz);noise(w.x,w.z,9)}}
-  if(w.pst==='up'||w.pst==='on'||w.pst==='down'){w.vx=w.vz=0}else steer(w,dvx,dvz,(w.state==='guard'||w.state==='idle')?3:w===player?9:fleeing?WK.facc:!soldier?WK.acc:8,dt);const sv=Math.hypot(w.vx||0,w.vz||0);
+  if(w.pst==='up'||w.pst==='on'||w.pst==='down'){w.vx=w.vz=0}else if(w.state!=='key'&&(dvx||dvz)){const sp=Math.hypot(dvx,dvz),G=w.pst==='go'&&stairOf(w.post)?stairFoot(w.post):w.state==='cmd'&&w.cmd?w.cmd:w.state==='gather'&&w.job?w.job:{x:w.x+dvx/sp*3,z:w.z+dvz/sp*3},n=navTo(w,G.x,G.z);if(n){dvx=n.x*sp;dvz=n.z*sp}}
+  if(!(w.pst==='up'||w.pst==='on'||w.pst==='down'))steer(w,dvx,dvz,(w.state==='guard'||w.state==='idle')?3:w===player?9:fleeing?WK.facc:!soldier?WK.acc:8,dt);const sv=Math.hypot(w.vx||0,w.vz||0);
   if(en&&canFight)w.rot=Math.atan2(en.x-w.x,en.z-w.z)*180/Math.PI;else if(fleeing&&w.rxT>0){}else if(sv>.5)w.rot=Math.atan2(w.vx,w.vz)*180/Math.PI;else if(face)w.rot=Math.atan2(face.x-w.x,face.z-w.z)*180/Math.PI}
 
  popT-=dt;if(popT<=0){popT=30;if(wood>=5&&surv.length<8){wood-=5;spawnWorker(Math.random()*6.28)}}
