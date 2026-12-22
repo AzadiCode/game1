@@ -5,6 +5,10 @@ function flash(o,k){if(!o.mats){o.mats=[];o.mesh.traverse(m=>{const t=m.material
 function destroy(o){if(o.dead)return;o.dead=true;traitsOnDeath(o);
  if(o.comps.resource&&o.comps.resource.kind==='wood')wood+=o.comps.resource.amount|0;else if(!o.comps.resource&&o.type==='tree')wood+=3;   // R28 harvestable: the Resource capability drops its amount (legacy trees = 3 wood)
  if(o.flowSt)o.flowSt=null;o.fall=1;o.fs=o.mesh.scale.x;o.fdir=Math.random()<.5?-1:1;if(o.rb){W.removeRigidBody(o.rb);o.rb=null}}
+// R40: calm soldier patrol: stroll to a point inside the base light, stop, glance around, move on
+function patrol(w,dt){if(w.wait>0){w.wait-=dt;w.gl=(w.gl||0)-dt;if(w.gl<=0){w.gl=rnd(1.2,2.8);w.look={x:w.x+rnd(-5,5),z:w.z+rnd(-5,5)}}return null}
+ if(!w.pp){const a=rnd(0,6.283),r=fireR*rnd(.3,.8);w.pp={x:core.x+Math.cos(a)*r,z:core.z+Math.sin(a)*r,t:9};w.spd=rnd(1,1.6)}
+ const dx=w.pp.x-w.x,dz=w.pp.z-w.z,d=Math.hypot(dx,dz);w.pp.t-=dt;if(d<.6||w.pp.t<0){w.pp=null;w.wait=rnd(2,6);w.gl=0;return null}return{x:dx/d*w.spd,z:dz/d*w.spd}}
 function kill(o){if(o.dead)return;destroy(o);kills++}
 function fallAnim(o,dt){if(!(o.fall>0))return;const m=o.mesh,u=isUnit(o),D=u?.9:o.comps.struct?.75:.6;o.fall=Math.max(0,o.fall-dt/D);const p=1-o.fall,e=p*p,sh=1-Math.max(0,(p-.72)/.28);
  if(u)m.rotation.x=-1.45*Math.min(1,p*1.6);else if(o.type==='tree')m.rotation.z=1.5*e*o.fdir;else m.position.y=-1.1*e;

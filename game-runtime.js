@@ -1,7 +1,7 @@
 // GAME RUNTIME: per-frame game logic `runtime(dt)` (player/orders, shooting, towers, spawning, zombie AI, worker AI, camera follow, HUD) + `gameStart/gameEnd`. NO lighting code.
 // Helpers: game-ai.js (roles/spawn/roam) · game-weapons.js · game-strategy.js (orders/building) · game-motion.js (steering/animation)
 let core=null,fireR=9;   // core = the campfire object (engine prefab 'fire'); fireR = base radius that grows with workers/walls/towers
-const BUILD='R39',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
+const BUILD='R40',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
 const hitObj=h=>{const rb=h.collider.parent();return rb&&objs.find(q=>q.rb&&q.rb.handle===rb.handle)};
 const tgt=new THREE.Mesh(new THREE.RingGeometry(.25,.4,24),new THREE.MeshBasicMaterial({color:0xffee55,side:THREE.DoubleSide}));tgt.rotation.x=-Math.PI/2;tgt.position.y=.03;tgt.visible=false;S.add(tgt);
 function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclick();$('play').onclick();return}T+=dt;
@@ -66,12 +66,11 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
     else{const fl=Math.hypot(w.fdx,w.fdz)||1;dvx=w.fdx/fl*WK.flee;dvz=w.fdz/fl*WK.flee}}}
   if(!ordered&&!fleeing){
    if(soldier){
-    if(!w.post&&style==='ranged'&&w!==player&&performance.now()>(w.noPost||0)){const pt=freePostFor(w,45);if(pt)takePost(w,pt)}   // R33: no tower stays empty - free ranged soldiers take posts on their own
     if(en){w.state='fight';const ex=(en.x-w.x)/ed,ez=(en.z-w.z)/ed;
      if(dc>ZR+3){dvx=hx/dc*2.8;dvz=hz/dc*2.8}   // too far from the fire: falls back toward it while still shooting
      else if(style==='melee'){if(ed>1.3&&dc<ZR+2){dvx=ex*3.6;dvz=ez*3.6}}
      else if(ed>7.5&&dc<ZR){dvx=ex*2.4;dvz=ez*2.4}}
-    else{w.state='guard';face=core;const hs=Math.min(3.6,2+(dc-ZR)*.15),v=dc>ZR+4?{x:hx/dc*hs,z:hz/dc*hs}:roam(w,dt,ZR);if(v){dvx=v.x;dvz=v.z}}}   // calm: stands looking at the fire or strolls slowly inside the base zone
+    else{w.state='guard';const v=patrol(w,dt);if(v){dvx=v.x;dvz=v.z}else face=w.look}}   // calm: patrols inside the light, stops, looks around
    else if(night&&dc>fireR*.85){w.state='home';dvx=hx/dc*WK.home;dvz=hz/dc*WK.home}
    else{
     if(!w.job||w.job.dead||w.job.claimedBy!==w){w.job=null;let best=null,b2=1e9;const lim=goalOf(w)==='guard'?-1:fireR*(night?.7:2.3);
@@ -81,7 +80,9 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
      if(jd>1.5){const a=Math.min(1,.4+(jd-1.5)/1.5);dvx=jx/jd*WK.gather*a;dvz=jz/jd*WK.gather*a}
      else if(w.cd<=0){w.cd=1;w.kick=.35;w.job.hp-=1;w.job.shk=.25;w.job.mesh.scale.multiplyScalar(.93);if(w.job.hp<=0){destroy(w.job);w.job=null}}}
     else{w.state='idle';face=core;const v=dc>ZR+4?{x:hx/dc*2.2,z:hz/dc*2.2}:roam(w,dt,ZR);if(v){dvx=v.x;dvz=v.z}}}}
-  if(w.pst==='go'){const m=postWalk(w);dvx=m.x;dvz=m.z}   // walking to the foot of the stairs (still shoots on the way)
+  if(soldier&&!ordered&&!fleeing&&w!==player&&!w.pst){const lim=fireR*.95;   // LEASH: never chases beyond the base light
+    if(dc>lim+1){dvx=hx/dc*2.6;dvz=hz/dc*2.6}else if(dc>lim-1){const ux=-hx/dc,uz=-hz/dc,o=dvx*ux+dvz*uz;if(o>0){dvx-=ux*o;dvz-=uz*o}}}
+   if(w.pst==='go'){const m=postWalk(w);dvx=m.x;dvz=m.z}   // walking to the foot of the stairs (still shoots on the way)
   // ---- ammo / reload (AK, Colt) ----
   const wp=WPN[weaponOf(w)]||WPN.std;if(wp.mag){if(w.ammo===undefined)w.ammo=wp.mag;if(w.rld>0){w.rld-=dt;if(w.rld<=0){w.ammo=wp.mag;w.kick=-.1}}else if(!en&&w.ammo<wp.mag*.5&&!w.rldT)w.rldT=1.5;
    if(w.rldT>0){w.rldT-=dt;if(w.rldT<=0){w.rldT=0;if(!(w.rld>0)&&!en){w.rld=wp.reload;w.kick=.3}}}}   // idle top-up reload when under half a mag and no enemy
@@ -96,7 +97,7 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
      const t2=hit&&hitObj(hit);shoot(p0.x+sx*.55,1.05+(w.gy||0),p0.z+sz*.55,sx,sz,Math.max(.1,(hit?hit.toi:25)-.1),{sfx:'shot.'+weaponOf(w),color:wp.color||0xffd27a,spd:wp.spd||75,y1:hit?y:1.05+(w.gy||0),onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,sx,sz,dm)}});
      w.kick=-.16;pulse(p0.x+sx*.7,1.1+(w.gy||0),p0.z+sz*.7,{color:0xfff0c0,intensity:(wp.fl||.8),range:9,dur:.07});noise(w.x,w.z,17)}}
    else if(ed<1.7&&w.atkCd<=0){w.atkCd=rnd(.8,1.05);w.kick=.4;bulletHit(en,dx,dz);noise(w.x,w.z,9)}}
-  if(w.pst==='up'||w.pst==='on'||w.pst==='down'){w.vx=w.vz=0}else if(w.state!=='key'&&(dvx||dvz)){const sp=Math.hypot(dvx,dvz),G=w.pst==='go'&&stairOf(w.post)?stairFoot(w.post):w.state==='cmd'&&w.cmd?w.cmd:w.state==='gather'&&w.job?w.job:{x:w.x+dvx/sp*3,z:w.z+dvz/sp*3},n=navTo(w,G.x,G.z);if(n){dvx=n.x*sp;dvz=n.z*sp}}
+  if(w.pst==='up'||w.pst==='on'||w.pst==='down'){}else if(!w.direct&&w.state!=='key'&&(dvx||dvz)){const sp=Math.hypot(dvx,dvz),G=w.pst==='go'&&stairOf(w.post)?stairFoot(w.post):w.state==='cmd'&&w.cmd?w.cmd:w.state==='gather'&&w.job?w.job:{x:w.x+dvx/sp*3,z:w.z+dvz/sp*3},n=navTo(w,G.x,G.z);if(n){dvx=n.x*sp;dvz=n.z*sp}}
   if(!(w.pst==='up'||w.pst==='on'||w.pst==='down'))steer(w,dvx,dvz,(w.state==='guard'||w.state==='idle')?3:w===player?9:fleeing?WK.facc:!soldier?WK.acc:8,dt);const sv=Math.hypot(w.vx||0,w.vz||0);
   if(en&&canFight)w.rot=Math.atan2(en.x-w.x,en.z-w.z)*180/Math.PI;else if(fleeing&&w.rxT>0){}else if(sv>.5)w.rot=Math.atan2(w.vx,w.vz)*180/Math.PI;else if(face)w.rot=Math.atan2(face.x-w.x,face.z-w.z)*180/Math.PI}
 

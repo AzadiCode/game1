@@ -17,7 +17,7 @@ function takePost(w,t){if(w.post===t)return;
  const i=crewOf(t).indexOf(null);if(i<0)return;
  t.crew[i]=w;w.slot=i;w.post=t;w.pst='go';w.gt=0;w.next=null;w.cmd=null;w.ctl=0;if(w.job){w.job.claimedBy=null;w.job=null}}
 function leavePost(w){if(!w.post)return;w.next=null;if(w.pst==='go'){w.post=null;w.pst=null}else if(w.pst==='up'||w.pst==='on')w.pst='down'}
-function postWalk(w){const t=w.post;if(!stairOf(t))return{x:0,z:0};const P=stairFoot(t),dx=P.x-w.x,dz=P.z-w.z,d=Math.hypot(dx,dz)||1,a=Math.min(1,.4+d/2);return{x:dx/d*4*a,z:dz/d*4*a}}
+function postWalk(w){const t=w.post;if(!stairOf(t))return{x:0,z:0};const P=stairFoot(t),dx=P.x-w.x,dz=P.z-w.z,d=Math.hypot(dx,dz)||1,a=Math.min(1,.3+d/1.5);return{x:dx/d*2.6*a,z:dz/d*2.6*a}}
 // player tapped a tower with units selected: up to 3 climb THAT tower, the rest fill the nearest towers with room
 function garrisonCmd(t){const sol=selU.filter(u=>!u.dead&&u!==player&&roleOf(u)==='soldier'&&isRanged(u));
  if(!sol.length){issue(null,{x:t.x,z:t.z});return}
@@ -39,13 +39,19 @@ function garrisonTick(dt){for(const t of objs){if(!stairOf(t))continue;const c=c
  if(w.dead){w.pst=null;w.post=null;continue}
  if(!stairOf(t)){if(w.pst!=='go'){if(w.rb){const tr=w.rb.translation();w.rb.setTranslation({x:tr.x,y:(w.oy||.9)+.05,z:tr.z},true)}grNormal(w)}w.pst=null;w.post=null;w.next=null;continue}
  const S=stairOf(t),F=stairFoot(t),base=t.rot*Math.PI/180;
- if(w.pst==='go'){w.gt=(w.gt||0)+dt;if(w.gt>25){w.gt=0;w.post=null;w.pst=null;w.noPost=performance.now()+40000;continue}
-  if(Math.hypot(F.x-w.x,F.z-w.z)<.8||Math.hypot(t.x-w.x,t.z-w.z)<2.7||(w.gt>6&&Math.hypot(t.x-w.x,t.z-w.z)<5)){w.pst='up';w.pt=0;w.fx0=w.x;w.fz0=w.z;if(w.rb){try{w.rb.collider(0).setSensor(true);w.rb.setGravityScale(0,true)}catch(e){}}}continue}
- if(w.pst==='up'){w.pt=Math.min(1,(w.pt||0)+dt/4.5);if(w.pt>=1)w.pst='on'}else if(w.pst==='down')w.pt=Math.max(0,(w.pt===undefined?1:w.pt)-dt/4);else w.pt=1;
- const k=w.pt,p=Math.min(1,k/.85),P=stairPts(S),n=p<P[1].t?0:p<P[2].t?1:2,m4=(p-P[n].t)/(P[n+1].t-P[n].t),A=toWorld(t,P[n]),E=toWorld(t,P[n+1]);let x=A.x+(E.x-A.x)*m4,z=A.z+(E.z-A.z)*m4;const y=P[n].y+(P[n+1].y-P[n].y)*m4+(w.oy||.9),D=deckPos(t,w.slot);
- if(k<.1&&w.pst==='up'){const m=k/.1;x=w.fx0+(x-w.fx0)*m;z=w.fz0+(z-w.fz0)*m}
- if(k>.85){const m=(k-.85)/.15;x+=(D.x-x)*m;z+=(D.z-z)*m}
- if(w.rb){w.rb.setTranslation({x,y,z},true);w.rb.setLinvel({x:0,y:0,z:0},true)}
- w.x=x;w.z=z;w.vx=w.vz=0;w.gy=y-(w.oy||.9);
- if(w.pst!=='on')w.rot=Math.atan2(E.x-A.x,E.z-A.z)*180/Math.PI+(w.pst==='up'?0:180);else if(!w.slot){w.rot=D.g*180/Math.PI;if(w.vy!==undefined)w.vy=w.rot}
- if(w.pst==='down'&&w.pt<=0){if(w.rb)w.rb.setTranslation({x:F.x,y:(w.oy||.9)+.05,z:F.z},true);grNormal(w);w.pst=null;w.post=null;const n=w.next;w.next=null;if(n&&stairOf(n))takePost(w,n)}}}
+ if(w.pst==='go'){w.gt=(w.gt||0)+dt;const df=Math.hypot(F.x-w.x,F.z-w.z);
+  if(w.gt>25){w.gt=0;w.direct=0;grNormal(w);w.post=null;w.pst=null;continue}
+  if(!w.direct&&w.gt>3&&df<3.5){w.direct=1;try{w.rb.collider(0).setSensor(true)}catch(e){}}   // wall hugging the stair foot: walk straight in
+  if(df<.35){w.pst='up';w.pd=0;w.direct=0;try{w.rb.collider(0).setSensor(true);w.rb.setGravityScale(0,true)}catch(e){}}continue}
+ // on the stairs: one real path foot -> flights -> landing -> deck, at walking speed
+ const D=deckPos(t,w.slot),path=stairPts(S).map(p=>Object.assign(toWorld(t,p),{y:p.y}));path.push(Object.assign(toWorld(t,{x:-.8,z:.75}),{y:S.fl}),{x:D.x,z:D.z,y:S.fl});
+ const len=path.slice(1).map((p,i)=>Math.hypot(p.x-path[i].x,p.y-path[i].y,p.z-path[i].z)),L=len.reduce((a,b)=>a+b,0),ox=w.x,oz=w.z;
+ if(w.pst==='up'){const queued=crewOf(t).some(u=>u&&u!==w&&u.pst==='up'&&u.pd>w.pd&&u.pd-w.pd<.8);if(!queued)w.pd+=1.3*dt;if(w.pd>=L){w.pst='on';w.pd=L}}
+ else if(w.pst==='down'){w.pd=Math.min(w.pd,L)-1.45*dt}
+ let x=D.x,y=S.fl,z=D.z;
+ if(w.pst==='on'){const gx=D.x-w.x,gz=D.z-w.z,g=Math.hypot(gx,gz),m=g>0?Math.min(1,1.2*dt/g):0;x=w.x+gx*m;z=w.z+gz*m}
+ else{let r=Math.max(0,w.pd),i=0;while(i<len.length-1&&r>len[i])r-=len[i++];const A=path[i],E=path[i+1],k=Math.min(1,r/(len[i]||1));x=A.x+(E.x-A.x)*k;y=A.y+(E.y-A.y)*k;z=A.z+(E.z-A.z)*k}
+ if(w.rb){w.rb.setTranslation({x,y:y+(w.oy||.9),z},true);w.rb.setLinvel({x:0,y:0,z:0},true)}
+ w.x=x;w.z=z;w.gy=y;w.vx=(x-ox)/(dt||1);w.vz=(z-oz)/(dt||1);
+ if(Math.hypot(w.vx,w.vz)>.3)w.rot=Math.atan2(w.vx,w.vz)*180/Math.PI;else if(w.pst==='on'&&!w.slot){w.rot=D.g*180/Math.PI;if(w.vy!==undefined)w.vy=w.rot}
+ if(w.pst==='down'&&w.pd<=0){grNormal(w);w.pst=null;w.post=null;w.vx=w.vz=0;const n=w.next;w.next=null;if(n&&stairOf(n))takePost(w,n)}}}
