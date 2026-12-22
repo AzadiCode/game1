@@ -25,8 +25,8 @@ function animUnit(o,t,dt){const m=o.mesh,z=teamOf(o)==='enemy',sp=Math.hypot(o.v
  if(o.hitT>0){o.hitT-=dt;const h=Math.max(0,o.hitT)/.25;lean-=.3*h;flash(o,h);if(o.hitT<=0)flash(o,0)}
  if(o===player&&over){o.dp=Math.min(1,(o.dp||0)+dt*1.3);lean=-1.45*o.dp*o.dp;bob=0}
  m.position.set(t.x,t.y-o.oy+bob,t.z);m.rotation.set(lean,o.vy*Math.PI/180,roll);m.scale.set(o.s,o.s*sc,o.s)}
-// R42: SAFE ZONE - invisible, grows with the fire light (which grows with the base). One rule for every unit without a player order.
-function safeR(){return Math.max(8,fireR*.85)}
+// R44: SAFE ZONE (invisible) = the base itself: from the fire out to the farthest own structure. No structures = 5 m around the fire.
+function safeR(){let r=5;for(const s of objs)if(!s.dead&&s.comps.struct&&teamOf(s)!=='enemy')r=Math.max(r,Math.hypot(s.x-core.x,s.z-core.z));return r}
 function holdZone(w,R){const dx=w.x-core.x,dz=w.z-core.z,d=Math.hypot(dx,dz);if(d<R-.8)return;const ux=dx/d,uz=dz/d,o=(w.vx||0)*ux+(w.vz||0)*uz;
  if(o>0){w.vx-=ux*o;w.vz-=uz*o}                       // never step further out
  if(d>R){const n=navTo(w,core.x+ux*(R-2),core.z+uz*(R-2))||{x:-ux,z:-uz};w.vx=n.x*2.6;w.vz=n.z*2.6;w.pp=null}}   // outside: walk back

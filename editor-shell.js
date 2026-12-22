@@ -6,7 +6,7 @@
 // DOM rule: panels generate DOM only inside #edsh (emptied by cleanHTML() on Export; the game never needs it). Existing static markup a panel wants to reuse is moved with EDSH.adopt() and put back on export.
 (function(){
 if(PLAY_ONLY){window.EDSH={register(){},open(){},close(){},toggle(){},isOpen(){return false},css(){},h(){},adopt(){},work(){},cleanHTML(){return'<!doctype html>\n'+document.documentElement.outerHTML}};return}
-const root=$('edsh'),B=document.body,mq=matchMedia('(min-width:820px)'),LS='edsh.v2',P=[],open=new Set(),adopted=[];
+const root=$('edsh'),B=document.body,mq=matchMedia('(min-width:820px) and (min-height:521px)'),LS='edsh.v2',P=[],open=new Set(),adopted=[];
 let st={saved:false,act:{},w:{left:280,right:360,bottom:260,sheet:0},min:false};
 try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){st.saved=true;st.act=j.act||{};st.w=Object.assign(st.w,j.w);(j.open||[]).forEach(x=>open.add(x))}}catch(e){}
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify({open:[...open],act:st.act,w:st.w}))}catch(e){}};
@@ -21,8 +21,8 @@ css(`#edsh{position:fixed;inset:0;z-index:16;pointer-events:none}#edsh *{pointer
 #edsh .dock-b{left:10px;right:52px;bottom:12px;height:var(--hb,260px)}
 #edsh .dock-s{left:8px;right:8px;bottom:calc(var(--sab) + 86px);height:var(--hs,46vh);max-height:calc(100vh - var(--sat) - var(--sab) - 150px)}
 #edsh .dock-s.min{height:auto}#edsh .dock-s.min .bd{display:none}
-@media (min-width:820px){#edsh .dock-s{display:none!important}}
-@media (max-width:819px){#edsh .dock-l,#edsh .dock-r,#edsh .dock-b{display:none!important}body.sheet-open #edsh .dock-s{display:none!important}}
+@media (min-width:820px) and (min-height:521px){#edsh .dock-s{display:none!important}}
+@media (max-width:819px),(max-height:520px){#edsh .dock-l,#edsh .dock-r,#edsh .dock-b{display:none!important}body.sheet-open #edsh .dock-s{display:none!important}}
 body.playing #edsh,body.play-only #edsh{display:none}
 #edsh .tabs{display:flex;align-items:center;gap:2px;padding:5px 6px 0;flex:none;overflow-x:auto;scrollbar-width:none}#edsh .tabs::-webkit-scrollbar{display:none}
 #edsh .tb{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px 8px 0 0;font-size:10.5px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);white-space:nowrap;flex:none}
@@ -75,14 +75,15 @@ for(const d in DK){const D=DK[d];
 mq.addEventListener?mq.addEventListener('change',render):mq.addListener(render);
 // ---------- Panels menu (launcher button #edbtn) ----------
 const menu=h('div',{id:'edmenu',class:'gl'});root.append(menu);
-css(`@media (max-width:819px){
+css(`@media (max-width:819px),(max-height:520px){
 #edsh .dock-s{height:min(var(--hs,42vh),50vh)}#edsh .dock-s.min{height:auto}
 #edsh .dock-s .strip{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;gap:2px}
 #edsh .dock-s .strip .tb{position:relative;flex-direction:column;gap:2px;min-width:58px;padding:4px 6px 6px;font-size:10px;text-transform:none;letter-spacing:0}
 #edsh .dock-s .strip .ic{width:19px;height:19px}
 #edsh .dock-s .tx{width:40px;height:40px}
 #edsh .dock-s .pbody{padding:8px 10px}
-#edsh .dock-s .ap{margin:-8px -10px}#edsh .dock-s .ap .grid{grid-template-columns:repeat(4,1fr)}}`);
+#edsh .dock-s .ap{margin:-8px -10px}#edsh .dock-s .ap .grid{grid-template-columns:repeat(4,1fr)}}
+@media (max-height:520px){#edsh .dock-s{left:auto;right:8px;top:calc(var(--sat) + 52px);bottom:8px;width:min(340px,46vw);height:auto;max-height:none}#edsh .dock-s.min{top:auto}#edsh .dock-s .rz{display:none}#edsh .dock-s .tabs{padding-top:4px}}`);
 function openMenu(){menu.replaceChildren(...P.slice().sort((a,b)=>(a.order||50)-(b.order||50)).map(p=>h('button',{'data-p':p.id},ico(p.icon),p.title,open.has(p.id)?h('b',{},'✓'):null)),h('hr'),h('button',{'data-reset':1},ico('<path d="M20 12a8 8 0 11-2.6-5.9M20 4v4.5h-4.5"/>'),'Reset layout'));
  const r=$('edbtn').getBoundingClientRect();menu.style.top=(r.bottom+8)+'px';menu.style.left=Math.max(8,Math.min(innerWidth-226,r.left-140))+'px';menu.classList.add('on')}
 $('edbtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.contains('on')?menu.classList.remove('on'):openMenu()});

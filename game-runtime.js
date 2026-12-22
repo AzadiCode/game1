@@ -1,7 +1,7 @@
 // GAME RUNTIME: per-frame game logic `runtime(dt)` (player/orders, shooting, towers, spawning, zombie AI, worker AI, camera follow, HUD) + `gameStart/gameEnd`. NO lighting code.
 // Helpers: game-ai.js (roles/spawn/roam) · game-weapons.js · game-strategy.js (orders/building) · game-motion.js (steering/animation)
 let core=null,fireR=9;   // core = the campfire object (engine prefab 'fire'); fireR = base radius that grows with workers/walls/towers
-const BUILD='R43',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
+const BUILD='R44',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
 const hitObj=h=>{const rb=h.collider.parent();return rb&&objs.find(q=>q.rb&&q.rb.handle===rb.handle)};
 const tgt=new THREE.Mesh(new THREE.RingGeometry(.25,.4,24),new THREE.MeshBasicMaterial({color:0xffee55,side:THREE.DoubleSide}));tgt.rotation.x=-Math.PI/2;tgt.position.y=.03;tgt.visible=false;S.add(tgt);
 function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclick();$('play').onclick();return}T+=dt;
@@ -46,7 +46,7 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
   steer(o,dvx+px*1.5,dvz+pz*1.5,o.state==='chase'?4.5:6,dt)}
  // ---- survivors: every survivor is the same kind of unit. Ordered (selected / just commanded, +5 s) = under command, otherwise natural AI. They DEFEND in their own style (ranged = shoot, melee = strike) and never run from enemies ----
  for(const w of surv){w.cd-=dt;w.atkCd=(w.atkCd||0)-dt;w.shootCd=(w.shootCd||0)-dt;
-  const ZR=Math.max(5,fireR*.8),hx=core.x-w.x,hz=core.z-w.z,dc=Math.hypot(hx,hz)||1,isSel=selU.indexOf(w)>=0,style=(w.comps.brain&&w.comps.brain.style)||(w.type==='worker'?'melee':'ranged');let dvx=0,dvz=0,face=null,ordered=false,ix=0,iz=0;
+  const ZR=safeR(),hx=core.x-w.x,hz=core.z-w.z,dc=Math.hypot(hx,hz)||1,isSel=selU.indexOf(w)>=0,style=(w.comps.brain&&w.comps.brain.style)||(w.type==='worker'?'melee':'ranged');let dvx=0,dvz=0,face=null,ordered=false,ix=0,iz=0;
   if(w===player){ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)}
   if(ix||iz){const l=Math.hypot(ix,iz);w.cmd=null;w.ctl=5;ordered=true;w.state='key';dvx=ix/l*5;dvz=iz/l*5}
   else if(w.cmd){const cx=w.cmd.x-w.x,cz=w.cmd.z-w.z,cd=Math.hypot(cx,cz);ordered=true;if(cd>.5){w.state='cmd';const a=Math.min(1,.4+cd/2);const cs=roleOf(w)==='worker'?WK.cmd:4.2;dvx=cx/cd*cs*a;dvz=cz/cd*cs*a;if(w.job){w.job.claimedBy=null;w.job=null}}else{w.cmd=null;w.ctl=5}}
@@ -98,7 +98,7 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
      w.kick=-.16;pulse(p0.x+sx*.7,1.1+(w.gy||0),p0.z+sz*.7,{color:0xfff0c0,intensity:(wp.fl||.8),range:9,dur:.07});noise(w.x,w.z,17)}}
    else if(ed<1.7&&w.atkCd<=0){w.atkCd=rnd(.8,1.05);w.kick=.4;bulletHit(en,dx,dz);noise(w.x,w.z,9)}}
   if(w.pst==='up'||w.pst==='on'||w.pst==='down'){}else if(!w.direct&&w.state!=='key'&&(dvx||dvz)){const sp=Math.hypot(dvx,dvz),G=w.pst==='go'&&stairOf(w.post)?stairFoot(w.post):w.state==='cmd'&&w.cmd?w.cmd:w.state==='gather'&&w.job?w.job:{x:w.x+dvx/sp*3,z:w.z+dvz/sp*3},n=navTo(w,G.x,G.z);if(n){dvx=n.x*sp;dvz=n.z*sp}}
-  if(!(w.pst==='up'||w.pst==='on'||w.pst==='down'))steer(w,dvx,dvz,(w.state==='guard'||w.state==='idle')?3:w===player?9:fleeing?WK.facc:!soldier?WK.acc:8,dt);if(!ordered&&!w.pst)holdZone(w,safeR());const sv=Math.hypot(w.vx||0,w.vz||0);
+  if(!(w.pst==='up'||w.pst==='on'||w.pst==='down'))steer(w,dvx,dvz,(w.state==='guard'||w.state==='idle')?3:w===player?9:fleeing?WK.facc:!soldier?WK.acc:8,dt);if((!ordered||w.state==='flee')&&!w.pst)holdZone(w,safeR());const sv=Math.hypot(w.vx||0,w.vz||0);
   if(en&&canFight)w.rot=Math.atan2(en.x-w.x,en.z-w.z)*180/Math.PI;else if(fleeing&&w.rxT>0){}else if(sv>.5)w.rot=Math.atan2(w.vx,w.vz)*180/Math.PI;else if(face)w.rot=Math.atan2(face.x-w.x,face.z-w.z)*180/Math.PI}
 
  popT-=dt;if(popT<=0){popT=30;if(wood>=5&&surv.length<8){wood-=5;spawnWorker(Math.random()*6.28)}}
