@@ -1,7 +1,7 @@
 // GAME RUNTIME: per-frame game logic `runtime(dt)` (player/orders, shooting, towers, spawning, zombie AI, worker AI, camera follow, HUD) + `gameStart/gameEnd`. NO lighting code.
 // Helpers: game-ai.js (roles/spawn/roam) · game-weapons.js · game-strategy.js (orders/building) · game-motion.js (steering/animation)
 let core=null,fireR=9;   // core = the campfire object (engine prefab 'fire'); fireR = base radius that grows with workers/walls/towers
-const BUILD='R38',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
+const BUILD='R39',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
 const hitObj=h=>{const rb=h.collider.parent();return rb&&objs.find(q=>q.rb&&q.rb.handle===rb.handle)};
 const tgt=new THREE.Mesh(new THREE.RingGeometry(.25,.4,24),new THREE.MeshBasicMaterial({color:0xffee55,side:THREE.DoubleSide}));tgt.rotation.x=-Math.PI/2;tgt.position.y=.03;tgt.visible=false;S.add(tgt);
 function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclick();$('play').onclick();return}T+=dt;
@@ -14,7 +14,7 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
  // ---- towers ----
  for(const s of structs){const tu=turretOf(s);if(!tu||stairOf(s))continue;s.cd-=dt;if(s.flashT>0)s.flashT-=dt;s.fxBoost=s.flashT>0?1.5:0;if(s.cd>0)continue;let best=null,bd=tu.range;for(const z of zs){const q=Math.hypot(z.x-s.x,z.z-s.z);if(q<bd){bd=q;best=z}}
   if(best){s.cd=rnd(.9,1.1)/Math.max(.1,tu.rate);const dx=(best.x-s.x)/bd,dz=(best.z-s.z)/bd,p0=s.rb.translation(),hit=W.castRay(new RAPIER.Ray({x:p0.x,y:best.rb.translation().y,z:p0.z},{x:dx,y:0,z:dz}),tu.range+.5,true,undefined,undefined,undefined,s.rb,onlyFoe);
-   const t2=hit&&hitObj(hit);shoot(s.x+dx*.7,tu.h,s.z+dz*.7,dx,dz,Math.max(.1,(hit?hit.toi:tu.range+.5)-.7),{color:tu.color,spd:65,y1:hit?best.rb.translation().y:tu.h,onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,dx,dz,tu.dmg)}});s.flashT=.1}}
+   const t2=hit&&hitObj(hit);shoot(s.x+dx*.7,tu.h,s.z+dz*.7,dx,dz,Math.max(.1,(hit?hit.toi:tu.range+.5)-.7),{sfx:'shot.turret',color:tu.color,spd:65,y1:hit?best.rb.translation().y:tu.h,onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,dx,dz,tu.dmg)}});s.flashT=.1}}
  // ---- manual chopping (any object with the Resource capability or a tree) ----
  chopCd-=dt;if((chopHeld||keys.e)&&chopCd<=0&&!over&&!player.dead){chopCd=.4;let tr=null,tdd=2.6;for(const o of objs){if(o.dead||!(o.type==='tree'||o.comps.resource))continue;const q=Math.hypot(o.x-player.x,o.z-player.z);if(q<tdd){tdd=q;tr=o}}
   if(tr){tr.hp-=1;tr.shk=.25;player.kick=.3;noise(player.x,player.z,9);tr.mesh.scale.multiplyScalar(.93);if(tr.hp<=0)destroy(tr)}}
@@ -93,7 +93,7 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
      else w.shootCd=rnd(.34,.5);
      const a=Math.atan2(dx,dz)+(Math.random()-.5)*((wp.spread||.05)+.06*Math.min(1,Math.hypot(w.vx||0,w.vz||0)/5)),sx=Math.sin(a),sz=Math.cos(a),p0=w.rb.translation(),y=en.rb.translation().y;
      const hit=W.castRay(new RAPIER.Ray({x:p0.x+sx*.45,y,z:p0.z+sz*.45},{x:sx,y:0,z:sz}),25,true,undefined,undefined,undefined,w.rb,onlyFoe),dm=wp.dmg||1;
-     const t2=hit&&hitObj(hit);shoot(p0.x+sx*.55,1.05+(w.gy||0),p0.z+sz*.55,sx,sz,Math.max(.1,(hit?hit.toi:25)-.1),{color:wp.color||0xffd27a,spd:wp.spd||75,y1:hit?y:1.05+(w.gy||0),onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,sx,sz,dm)}});
+     const t2=hit&&hitObj(hit);shoot(p0.x+sx*.55,1.05+(w.gy||0),p0.z+sz*.55,sx,sz,Math.max(.1,(hit?hit.toi:25)-.1),{sfx:'shot.'+weaponOf(w),color:wp.color||0xffd27a,spd:wp.spd||75,y1:hit?y:1.05+(w.gy||0),onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,sx,sz,dm)}});
      w.kick=-.16;pulse(p0.x+sx*.7,1.1+(w.gy||0),p0.z+sz*.7,{color:0xfff0c0,intensity:(wp.fl||.8),range:9,dur:.07});noise(w.x,w.z,17)}}
    else if(ed<1.7&&w.atkCd<=0){w.atkCd=rnd(.8,1.05);w.kick=.4;bulletHit(en,dx,dz);noise(w.x,w.z,9)}}
   if(w.pst==='up'||w.pst==='on'||w.pst==='down'){w.vx=w.vz=0}else if(w.state!=='key'&&(dvx||dvz)){const sp=Math.hypot(dvx,dvz),G=w.pst==='go'&&stairOf(w.post)?stairFoot(w.post):w.state==='cmd'&&w.cmd?w.cmd:w.state==='gather'&&w.job?w.job:{x:w.x+dvx/sp*3,z:w.z+dvz/sp*3},n=navTo(w,G.x,G.z);if(n){dvx=n.x*sp;dvz=n.z*sp}}

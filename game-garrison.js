@@ -31,7 +31,7 @@ function gunTick(t,dt){const gun=t.mesh.getObjectByName('gun');if(!gun)return;co
  if(t.aim===undefined)t.aim=base+Math.PI;
  if(best){const to=Math.atan2(best.x-t.x,best.z-t.z),df=Math.atan2(Math.sin(to-t.aim),Math.cos(to-t.aim));t.aim+=Math.max(-3.5*dt,Math.min(3.5*dt,df));
   if(Math.abs(df)<.15&&t.gcd<=0){t.gcd=GUN.cd;const dx=(best.x-t.x)/bd,dz=(best.z-t.z)/bd,y=best.rb.translation().y,h=S.fl+1.13;
-   shoot(t.x+dx,h,t.z+dz,dx,dz,Math.max(.1,bd-1),{color:0xffc36a,spd:80,y1:y,onHit:()=>{if(!best.dead)bulletHit(best,dx,dz,GUN.dmg)}});
+   shoot(t.x+dx,h,t.z+dz,dx,dz,Math.max(.1,bd-1),{sfx:'shot.mg',color:0xffc36a,spd:80,y1:y,onHit:()=>{if(!best.dead)bulletHit(best,dx,dz,GUN.dmg)}});
    pulse(t.x+dx*1.1,h,t.z+dz*1.1,{color:0xfff0c0,intensity:.9,range:8,dur:.06});noise(t.x,t.z,17);t.kick2=.09}}
  t.kick2=Math.max(0,(t.kick2||0)-dt*.8);gun.rotation.y=t.aim-base;gun.position.x=-Math.sin(t.aim-base)*t.kick2;gun.position.z=-Math.cos(t.aim-base)*t.kick2}
 function garrisonTick(dt){for(const t of objs){if(!stairOf(t))continue;const c=crewOf(t);if(!c[0]){const u=c[1]||c[2];if(u&&u.pst==='on'){c[u.slot]=null;c[0]=u;u.slot=0}}gunTick(t,dt)}
