@@ -6,6 +6,12 @@ const P={rifle:{k:.8,r:.35,w:'square',f:220,e:60,d:.16,n:.85,c:3200,g:.5},ak:{k:
 const EV={'shot.std':['شلیک تفنگ ساده','rifle'],'shot.ak':['شلیک کلاش','ak'],'shot.colt':['شلیک کلت','pistol'],'shot.mg':['مسلسل برجک','mg'],'shot.turret':['شلیک توپ/تیرانداز خودکار','cannon'],explosion:['انفجار','explosion'],hit:['برخورد گلوله','thud'],'zombie.die':['مرگ زامبی','zdie'],'zombie.idle':['غرش زامبی','growl'],'survivor.die':['مرگ سرباز','scream'],build:['ساخت سازه','build'],destroy:['خراب شدن سازه','crash']};
 const KEY='sfx_v1';let cfg={map:{},vol:.8,custom:{}};try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 let verb,ac,out,noiseBuf,voices=0;const bufs={},last={};
+const db=new Promise((ok,no)=>{try{const r=indexedDB.open('sfx',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=no}catch(e){no(e)}});db.catch(()=>{});
+const idb=(mode,fn)=>db.then(d=>new Promise((ok,no)=>{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>ok(q.result);t.onerror=no}));
+const bytes=k=>k.startsWith('idb:')?idb('readonly',o=>o.get(k)).then(f=>f.arrayBuffer()):fetch(k).then(r=>r.arrayBuffer());
+const store=f=>{const k='idb:'+f.name+':'+f.size;delete bufs[k];return idb('readwrite',o=>o.put(f,k)).then(()=>k)};
+// bulk upload: the file name decides the event
+const NAMES=[['shot.ak',/ak|kalash|rifle_auto/],['shot.colt',/colt|pistol/],['shot.mg',/mg|machine/],['shot.turret',/cannon|turret|artillery/],['shot.std',/rifle|shot|gun/],['explosion',/explo|boom/],['zombie.die',/zombie.*(die|death)/],['zombie.idle',/zombie|growl/],['survivor.die',/scream|soldier|death/],['hit',/hit|impact/],['build',/build|place/],['destroy',/destroy|break|crash/]];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));return true}catch(e){return false}};
 function ctx(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ac=new A();out=ac.createDynamicsCompressor();out.connect(ac.destination);noiseBuf=ac.createBuffer(1,ac.sampleRate*1.5,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(!verb){verb=room(ac);const g=ac.createGain();g.gain.value=.35;verb.connect(g);g.connect(out)}if(ac.state==='suspended')ac.resume();return ac}
 addEventListener('pointerdown',ctx,{capture:true});
@@ -14,7 +20,7 @@ function play(ev,o){o=o||{};const a=ctx();if(!a||a.state!=='running')return;cons
  let v=cfg.vol*s.vol;const L=typeof player!=='undefined'&&player;if(L&&o.x!==undefined)v*=1/(1+Math.pow(Math.hypot(o.x-L.x,o.z-L.z)/14,2));if(v<.02)return;last[ev]=now;
  const G=a.createGain();G.connect(out);const rate=s.pitch*(.93+Math.random()*.14);
  const go=(node,dur)=>{voices++;node.onended=()=>voices--;node.start(now);node.stop(now+dur)};
- if(s.file){const b=bufs[s.file];if(b){const src=a.createBufferSource();src.buffer=b;src.playbackRate.value=rate;src.connect(G);G.gain.value=v;go(src,Math.min(6,b.duration/rate))}else if(b===undefined){bufs[s.file]=null;fetch(s.file).then(r=>r.arrayBuffer()).then(x=>a.decodeAudioData(x)).then(x=>bufs[s.file]=x).catch(()=>{})}return}
+ if(s.file){const b=bufs[s.file];if(b){const src=a.createBufferSource();src.buffer=b;src.playbackRate.value=rate;src.connect(G);G.gain.value=v;go(src,Math.min(6,b.duration/rate))}else if(b===undefined){bufs[s.file]=null;bytes(s.file).then(x=>a.decodeAudioData(x)).then(x=>bufs[s.file]=x).catch(()=>{})}return}
  const p=cfg.custom[s.preset]||P[s.preset];if(!p||!p.g)return;voices++;setTimeout(()=>voices--,p.d*1000+100);synth(a,G,p,now,rate,v,verb)}
 // layered voice: click transient + filtered noise body + driven tone (sub punch) + room tail
 function synth(a,G,p,now,rate,v,rev){const d=p.d/Math.sqrt(rate);G.gain.setValueAtTime(v*p.g*.7,now);
@@ -54,7 +60,10 @@ function panel(){const box=el('div','position:fixed;z-index:999;left:8px;right:8
  const put=o=>{cfg.map[key()]=Object.assign(setting(ev.value,tp.value),o);save()};
  const test=()=>{ctx();last[ev.value]=0;setTimeout(()=>play(ev.value,{type:tp.value}),60)};
  const file=Object.assign(el('input'),{type:'file',accept:'audio/*'});
- file.onchange=()=>{const f=file.files[0];if(!f)return;if(f.size>1500000){alert('فایل باید کمتر از ۱٫۵ مگابایت باشه');return}const r=new FileReader();r.onload=()=>{put({file:r.result});if(!save())alert('حافظه پر شد؛ فایل ذخیره نشد');load();test()};r.readAsDataURL(f)};
+ const tooBig=f=>f.size>8e6;
+ file.onchange=()=>{const f=file.files[0];if(!f)return;if(tooBig(f)){alert('فایل باید کمتر از ۸ مگابایت باشه');return}store(f).then(k=>{put({file:k});load();test()},()=>alert('ذخیره‌ی فایل نشد'))};
+ const many=Object.assign(el('input'),{type:'file',accept:'audio/*',multiple:true});
+ many.onchange=async()=>{const done=[],skip=[];for(const f of many.files){const m=!tooBig(f)&&NAMES.find(n=>n[1].test(f.name.toLowerCase()));if(!m){skip.push(f.name);continue}try{cfg.map[m[0]]=Object.assign(setting(m[0]),{file:await store(f)});done.push(f.name+' ← '+EV[m[0]][0])}catch(e){skip.push(f.name)}}save();load();alert(done.join('\n')+(skip.length?'\n\nجا نیفتاد: '+skip.join('، '):''))};
  ev.onchange=tp.onchange=load;
  pr.onchange=()=>{if(pr.value==='file')file.click();else{put({preset:pr.value,file:null});load();test()}};
  vol.onchange=()=>{put({vol:+vol.value});test()};pit.onchange=()=>{put({pitch:+pit.value});test()};master.onchange=()=>{cfg.vol=+master.value;save();test()};
@@ -62,11 +71,12 @@ function panel(){const box=el('div','position:fixed;z-index:999;left:8px;right:8
  for(const id in cfg.custom)opt(pr,id,'سفارشی: '+id.slice(2));
  const bar=el('div','display:flex;gap:6px;flex-wrap:wrap'),btn=(t,fn)=>{const b=el('button',ui,t);b.onclick=fn;bar.append(b)};
  btn('▶ تست',test);btn('بازنشانی',()=>{delete cfg.map[key()];save();load()});
- btn('خروجی',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cfg)],{type:'application/json'}));a.download='sounds.json';a.click()});
+ btn('خروجی تنظیمات',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cfg)],{type:'application/json'}));a.download='sounds.json';a.click()});
  const imp=Object.assign(el('input'),{type:'file',accept:'.json'});imp.onchange=()=>imp.files[0].text().then(t=>{try{Object.assign(cfg,JSON.parse(t));save();load()}catch(e){alert('فایل معتبر نیست')}});btn('ورودی',()=>imp.click());
+ btn('📂 آپلود چندتایی',()=>many.click());
  box.append(bar);
  const open=el('button','position:fixed;z-index:999;right:8px;bottom:8px;'+ui,'🔊');
  open.onclick=()=>{if(box.style.display==='flex'){box.style.display='none';return}tp.length=0;opt(tp,'','همه');for(const t of new Set(objs.map(o=>o.type)))opt(tp,t,t);box.style.display='flex';load()};
- document.body.append(box,open)}
+ open.id='snd';document.body.append(box,open)}
 panel();
 return{play,preset:(id,p)=>P[id]=p,event:(id,label,preset)=>EV[id]=[label,preset]}})();
