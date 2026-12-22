@@ -166,6 +166,7 @@ RULE: the game never owns visuals/lighting; if the game needs a new light effect
 `ENV.cycle/hour` (Env panel), `DAYB`, sun/moon/hemi intensities in `updateEnv`, light preset values `LP`, light energy `range²*.04` in `updateLights` (engine-light.js) · fire radius formula `9+sc*.75`, spawn caps/rates, sense ranges (game-runtime.js) · accel rates in `steer(...)` calls.
 
 ## Changelog  (ARCHIVE — STOP READING HERE unless the user asks about history; add ONE short line per round)
+- R45: safe zone is small (4..7 m), hard edge for unordered units.
 - R44: safeR = fire to farthest own structure (min 5), also clamps fleeing units; landscape phones use the phone layout.
 - R43: top panel menu reverted to original; phone sheet has a strip of all sections, max half height, compact Assets (collapses after picking).
 - R42: safe zone is invisible, radius max(8, fireR*.85), now applies to `player` too (ring removed). Audio softer (lowpass, fewer voices).
@@ -242,7 +243,7 @@ RULE: the game never owns visuals/lighting; if the game needs a new light effect
 - R23: NEW `editor-gizmo.js` (rule 5 test passed: separate growable system): Unity-style gizmo — Move (3 arrows with cone heads + centre = free XZ drag), Rotate (3 rings: yaw / tilt X / tilt Z), Scale (3 axes with cube heads in object-local space + centre cube = uniform), per-axis colours X red / Y green / Z blue, yellow highlight on the active handle, constant on-screen size, touch-friendly screen-space picking, Snap toggle (0.5 move · 15° rotate · 0.05 scale). Inspector redesigned as compact right-docked panel with numeric P/R/S fields + resets. `apply()` now reads `comps.xf`. `?v=23`, `BUILD='R23'`.
 
 ## State / TODO ideas
-- R44 NOT browser-tested (only node --check). Open: project menu + panel contents phone redesign; user to say which sounds still annoy.
+- R45 NOT browser-tested (only node --check). Open: project menu + panel contents phone redesign; user to say which sounds still annoy.
 - R28 browser-verified headless (Chromium/SwiftShader): boot, attach→follow→nested→detach, composition prefab save/instance/modify, capabilities independent, flow gatherer runs (editor sim + play + EXPORTED game), undo/redo incl. delete-restore, play with physics (38 bodies) + stop restore, export = PLAY_ONLY page (editor DOM stripped, top bar hidden, flows included, 0 errors). NOT yet verified on a real phone; the old R27 headless checks (place 5 structures, drag-paint, tower on corner, Colliders view) still worth a manual pass.
 - Flow editor niceties: undo for graph edits, copy/paste nodes, zoom, multi-select; more node types (condition hasTag on SELF, play sound, set variable).
 - Composition: gizmo-scale of a parent should visually scale kids' OFFSETS (currently offsets are in parent-local units — they scale with parent scale automatically, but the kid's own uniform scale does not inherit); "duplicate with children"; re-attach keeps world transform option.

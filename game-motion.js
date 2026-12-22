@@ -25,8 +25,12 @@ function animUnit(o,t,dt){const m=o.mesh,z=teamOf(o)==='enemy',sp=Math.hypot(o.v
  if(o.hitT>0){o.hitT-=dt;const h=Math.max(0,o.hitT)/.25;lean-=.3*h;flash(o,h);if(o.hitT<=0)flash(o,0)}
  if(o===player&&over){o.dp=Math.min(1,(o.dp||0)+dt*1.3);lean=-1.45*o.dp*o.dp;bob=0}
  m.position.set(t.x,t.y-o.oy+bob,t.z);m.rotation.set(lean,o.vy*Math.PI/180,roll);m.scale.set(o.s,o.s*sc,o.s)}
-// R44: SAFE ZONE (invisible) = the base itself: from the fire out to the farthest own structure. No structures = 5 m around the fire.
-function safeR(){let r=5;for(const s of objs)if(!s.dead&&s.comps.struct&&teamOf(s)!=='enemy')r=Math.max(r,Math.hypot(s.x-core.x,s.z-core.z));return r}
-function holdZone(w,R){const dx=w.x-core.x,dz=w.z-core.z,d=Math.hypot(dx,dz);if(d<R-.8)return;const ux=dx/d,uz=dz/d,o=(w.vx||0)*ux+(w.vz||0)*uz;
- if(o>0){w.vx-=ux*o;w.vz-=uz*o}                       // never step further out
- if(d>R){const n=navTo(w,core.x+ux*(R-2),core.z+uz*(R-2))||{x:-ux,z:-uz};w.vx=n.x*2.6;w.vz=n.z*2.6;w.pp=null}}   // outside: walk back
+// R45: SAFE ZONE (invisible) = SMALL area around the fire: reaches the base structures but never more than ZONE_MAX. Unordered units cannot cross its edge.
+const ZONE_MIN=4,ZONE_MAX=7;
+function safeR(){let r=ZONE_MIN;for(const s of objs)if(!s.dead&&s.comps.struct&&teamOf(s)!=='enemy')r=Math.max(r,Math.hypot(s.x-core.x,s.z-core.z));return Math.min(ZONE_MAX,r)}
+function holdZone(w,R){const dx=w.x-core.x,dz=w.z-core.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
+ if(d<=R)w.inZ=1;
+ else if(w.inZ&&d<R+1){const x=core.x+ux*R,z=core.z+uz*R;w.x=x;w.z=z;if(w.rb){const t=w.rb.translation();w.rb.setTranslation({x,y:t.y,z},true)}w.kbx=w.kbz=0}   // pushed or drifting over the edge: put back
+ if(d<R-.6)return;const o=(w.vx||0)*ux+(w.vz||0)*uz;
+ if(o>0){w.vx-=ux*o;w.vz-=uz*o}
+ if(d>R+.05){const n=navTo(w,core.x+ux*(R-1),core.z+uz*(R-1))||{x:-ux,z:-uz};w.vx=n.x*2.6;w.vz=n.z*2.6;w.pp=null}}   // was sent out by the player: walks back
