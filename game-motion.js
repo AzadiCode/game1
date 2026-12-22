@@ -25,11 +25,9 @@ function animUnit(o,t,dt){const m=o.mesh,z=teamOf(o)==='enemy',sp=Math.hypot(o.v
  if(o.hitT>0){o.hitT-=dt;const h=Math.max(0,o.hitT)/.25;lean-=.3*h;flash(o,h);if(o.hitT<=0)flash(o,0)}
  if(o===player&&over){o.dp=Math.min(1,(o.dp||0)+dt*1.3);lean=-1.45*o.dp*o.dp;bob=0}
  m.position.set(t.x,t.y-o.oy+bob,t.z);m.rotation.set(lean,o.vy*Math.PI/180,roll);m.scale.set(o.s,o.s*sc,o.s)}
-// R41: SAFE ZONE - one rule for every survivor without a player order. Size follows the base (farthest structure + 3), never beyond the fire light.
-function safeR(){let e=0;for(const s of objs)if(!s.dead&&s.comps.struct&&teamOf(s)!=='enemy'){const d=Math.hypot(s.x-core.x,s.z-core.z);if(d<=fireR)e=Math.max(e,d)}return Math.max(8,Math.min(fireR,e+3))}
+// R41/R43: SAFE ZONE (invisible) - one rule for every survivor without a player order.
+function safeR(){const l=[];for(const o of objs)if(!o.dead&&o.comps.struct&&teamOf(o)!=='enemy')l.push(Math.hypot(o.x-core.x,o.z-core.z));l.sort((a,b)=>a-b);
+ let e=6;for(const d of l){if(d>e+4)break;e=Math.max(e,d)}return Math.min(e+1,Math.max(7,fireR))}   // R43: only structures that belong to the base cluster count; far lone ones don't
 function holdZone(w,R){const dx=w.x-core.x,dz=w.z-core.z,d=Math.hypot(dx,dz);if(d<R-.8)return;const ux=dx/d,uz=dz/d,o=(w.vx||0)*ux+(w.vz||0)*uz;
  if(o>0){w.vx-=ux*o;w.vz-=uz*o}                       // never step further out
  if(d>R){const n=navTo(w,core.x+ux*(R-2),core.z+uz*(R-2))||{x:-ux,z:-uz};w.vx=n.x*2.6;w.vz=n.z*2.6;w.pp=null}}   // outside: walk back
-let zoneLine=null;setInterval(()=>{if(!playing){if(zoneLine)zoneLine.visible=false;return}
- if(!zoneLine){const p=[];for(let i=0;i<96;i++){const a=i/96*6.2832;p.push(new THREE.Vector3(Math.cos(a),0,Math.sin(a)))}zoneLine=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(p),new THREE.LineBasicMaterial({color:0xffc86a,transparent:true,opacity:.35}));S.add(zoneLine)}
- const r=safeR();zoneLine.visible=true;zoneLine.position.set(core.x,.06,core.z);zoneLine.scale.set(r,1,r)},250);
