@@ -52,6 +52,9 @@ function render(){const placed=new Set();
  for(const d in DK){const D=DK[d],ps=P.filter(p=>open.has(p.id)&&dockOf(p)===d).sort((a,b)=>(a.order||50)-(b.order||50));let a=st.act[d];if(!ps.some(p=>p.id===a)){a=ps.length?ps[0].id:null;st.act[d]=a}
   D.el.classList.toggle('on',!!ps.length);D.el.classList.toggle('min',d==='sheet'&&st.min);
   D.tabs.replaceChildren(...ps.map(p=>h('button',{class:'tb'+(p.id===a?' on':''),'data-p':p.id},ico(p.icon),h('span',{},p.title))),h('i',{class:'sp'}),h('button',{class:'tx','data-x':1,title:'Close'},ico('<path d="M6 6l12 12M18 6L6 18"/>')));
+  if(d==='sheet'&&ps.length){   // R43 phone: every section is one tap away in a strip
+   D.tabs.replaceChildren(h('div',{class:'strip'},...P.slice().sort((x,y)=>(x.order||50)-(y.order||50)).map(p=>h('button',{class:'tb'+(p.id===a?' on':''),onclick:e=>{e.stopPropagation();api.open(p.id)}},ico(p.icon),h('span',{},p.title)))),D.tabs.lastChild);
+   setTimeout(()=>{const s=D.tabs.firstChild,b=s.querySelector('.on');if(b)s.scrollLeft=b.offsetLeft-s.clientWidth/2+b.clientWidth/2})}
   for(const p of ps){if(!p.el){p.el=h('div',{class:'pbody','data-p':p.id});try{p.build&&p.build(p.el)}catch(e){console.error(p.id,e)}}D.bd.append(p.el);p.el.hidden=p.id!==a;placed.add(p.id)}
   for(const p of ps)fire(p,p.id===a&&!(d==='sheet'&&st.min))}
  for(const p of P)if(!placed.has(p.id)){if(p.el)park.append(p.el);fire(p,false)}
@@ -72,6 +75,14 @@ for(const d in DK){const D=DK[d];
 mq.addEventListener?mq.addEventListener('change',render):mq.addListener(render);
 // ---------- Panels menu (launcher button #edbtn) ----------
 const menu=h('div',{id:'edmenu',class:'gl'});root.append(menu);
+css(`@media (max-width:819px){
+#edsh .dock-s{height:min(var(--hs,42vh),50vh)}#edsh .dock-s.min{height:auto}
+#edsh .dock-s .strip{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;gap:2px}
+#edsh .dock-s .strip .tb{position:relative;flex-direction:column;gap:2px;min-width:58px;padding:4px 6px 6px;font-size:10px;text-transform:none;letter-spacing:0}
+#edsh .dock-s .strip .ic{width:19px;height:19px}
+#edsh .dock-s .tx{width:40px;height:40px}
+#edsh .dock-s .pbody{padding:8px 10px}
+#edsh .dock-s .ap{margin:-8px -10px}#edsh .dock-s .ap .grid{grid-template-columns:repeat(4,1fr)}}`);
 function openMenu(){menu.replaceChildren(...P.slice().sort((a,b)=>(a.order||50)-(b.order||50)).map(p=>h('button',{'data-p':p.id},ico(p.icon),p.title,open.has(p.id)?h('b',{},'✓'):null)),h('hr'),h('button',{'data-reset':1},ico('<path d="M20 12a8 8 0 11-2.6-5.9M20 4v4.5h-4.5"/>'),'Reset layout'));
  const r=$('edbtn').getBoundingClientRect();menu.style.top=(r.bottom+8)+'px';menu.style.left=Math.max(8,Math.min(innerWidth-226,r.left-140))+'px';menu.classList.add('on')}
 $('edbtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.contains('on')?menu.classList.remove('on'):openMenu()});
@@ -80,6 +91,7 @@ addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&e.target!==$('ed
 // ---------- public API ----------
 const api=window.EDSH={h,css,adopt(s){const n=document.querySelector(s);if(!n)return null;n.parentNode.insertBefore(document.createComment('adopt:'+n.id),n);adopted.push(n.id);return n},
  register(p){const i=P.findIndex(x=>x.id===p.id);if(i>=0)P.splice(i,1);P.push(p);if(!st.saved&&p.open&&mq.matches)open.add(p.id);queue();return p},
+ min(){st.min=true;render()},
  open(id){const p=byId(id);if(!p)return;open.add(id);st.act[dockOf(p)]=id;st.min=false;render();save()},
  close(id){const p=byId(id);open.delete(id);if(p&&st.act[dockOf(p)]===id)st.act[dockOf(p)]=null;render();save()},
  toggle(id){const p=byId(id);if(p&&open.has(id)&&st.act[dockOf(p)]===id&&!(dockOf(p)==='sheet'&&st.min))api.close(id);else api.open(id)},

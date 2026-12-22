@@ -19,7 +19,7 @@ EDSH.css(`.ap{display:flex;flex-direction:column;height:100%;margin:-10px -12px 
 let U={},q='',sig='';
 const BASICS=['tree','rock','crate','fire','lamp','zombie','worker'];
 const ICONS={tree:'🌲',rock:'🪨',crate:'📦',fire:'🔥',lamp:'💡',zombie:'🧟',worker:'👷',wall_stone:'🧱',wall_wood:'🪵',wall_metal:'🔩',tower_stone:'🏰',tower_wood:'🗼'};
-function tile(t,label,icon){return h('button',{class:'tile','data-t':t,onclick:()=>{tool=t;msg('Placing '+label+' — tap the world');}},h('em',{},icon||'◆'),h('span',{},label))}
+function tile(t,label,icon){return h('button',{class:'tile','data-t':t,onclick:()=>{tool=t;msg('Placing '+label+' — tap the world');if(innerWidth<820)EDSH.min()}},h('em',{},icon||'◆'),h('span',{},label))}
 function draw(){const s=q+'|'+Object.keys(assets).join()+'|'+Object.keys(prefabs).join()+'|'+Object.keys(DEFS).join()+'|'+tool;if(s===sig)return;sig=s;
  const L=U.ls,k=q.toLowerCase();
  const objs=[...new Set([...BASICS.filter(t=>!DEFS[t]),...Object.keys(DEFS)])].filter(t=>!k||t.toLowerCase().includes(k));
