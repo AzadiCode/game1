@@ -245,6 +245,7 @@ RULE: the game never owns visuals/lighting; if the game needs a new light effect
 
 ## State / TODO
 - PERF TEST: perf-test.html (standalone; instanced zombies). Waiting for the user's phone FPS before porting into the game. ideas
+- perf-test2.html: humanoids, 200 soldiers, 1200 trees, walls, 120 torches (light map), shots. Awaiting phone FPS, then port into engine.
 - R46 NOT browser-tested (only node --check). Open: project menu + panel contents phone redesign; user to say which sounds still annoy.
 - R28 browser-verified headless (Chromium/SwiftShader): boot, attach→follow→nested→detach, composition prefab save/instance/modify, capabilities independent, flow gatherer runs (editor sim + play + EXPORTED game), undo/redo incl. delete-restore, play with physics (38 bodies) + stop restore, export = PLAY_ONLY page (editor DOM stripped, top bar hidden, flows included, 0 errors). NOT yet verified on a real phone; the old R27 headless checks (place 5 structures, drag-paint, tower on corner, Colliders view) still worth a manual pass.
 - Flow editor niceties: undo for graph edits, copy/paste nodes, zoom, multi-select; more node types (condition hasTag on SELF, play sound, set variable).
