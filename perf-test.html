@@ -1,0 +1,48 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>تست هزاران زامبی</title>
+<style>body{margin:0;background:#10151d;color:#fff;font:14px Tahoma,sans-serif;overflow:hidden}canvas{display:block;touch-action:none}
+#ui{position:fixed;top:env(safe-area-inset-top,0px);left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}button,#s{background:#000a;color:#fff;border:1px solid #fff3;border-radius:10px;padding:10px 14px;font:inherit}button.on{background:#4c8a2a}#s{direction:ltr}</style>
+<div id="ui"><div id="s">...</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const MAX=20000,T=THREE,R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;document.body.append(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x10151d);S.fog=new T.Fog(0x10151d,45,110);
+const C=new T.PerspectiveCamera(50,1,.5,200);let zoom=1;
+function fit(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',fit);fit();
+S.add(new T.HemisphereLight(0x8fa8d0,0x202818,.75));const sun=new T.DirectionalLight(0xbfd0ff,.7);sun.position.set(8,18,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18});S.add(sun);
+const fire=new T.PointLight(0xff8a30,2,22,1.6);fire.position.y=2;S.add(fire);
+const flame=new T.Mesh(new T.ConeGeometry(.5,1.4,10),new T.MeshBasicMaterial({color:0xffa030}));flame.position.y=.7;S.add(flame);
+const ground=new T.Mesh(new T.PlaneGeometry(220,220),new T.MeshStandardMaterial({color:0x35452a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+// whole zombie = ONE geometry, so thousands are drawn in one call
+function merge(parts){const P=[],N=[],K=[];for(const[g0,col,x,y,z]of parts){const g=g0.toNonIndexed();g.translate(x,y,z);const c=new T.Color(col).convertSRGBToLinear();P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)K.push(c.r,c.g,c.b)}
+ const m=new T.BufferGeometry();for(const[n,a]of[['position',P],['normal',N],['color',K]])m.setAttribute(n,new T.Float32BufferAttribute(a,3));return m}
+const ball=(r,w,h)=>new T.SphereGeometry(r,w,h);
+const body=(w,h,aw)=>merge([[ball(.42,w,h),0x7cb342,0,.45,0],[ball(.12,aw,aw),0x689f38,-.42,.4,.25],[ball(.12,aw,aw),0x689f38,.42,.4,.25]]);
+const time={value:0};
+function wobble(m){m.onBeforeCompile=s=>{s.uniforms.uT=time;s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*3.1+instanceMatrix[3].z*1.7;transformed.y+=abs(sin(uT*6.+ph))*.09;transformed.x+=sin(uT*6.+ph)*transformed.y*.08;')};return m}
+const skin=wobble(new T.MeshStandardMaterial({vertexColors:true,roughness:.7}));
+function inst(g,m,shadow){const o=new T.InstancedMesh(g,m,MAX);o.frustumCulled=false;o.castShadow=shadow;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.count=0;S.add(o);return o}
+const near=inst(body(16,12,8),skin,true),far=inst(body(7,5,4),skin,false);
+const eyes=inst(merge([[ball(.1,8,8),0xff3b2a,-.16,.58,.37],[ball(.1,8,8),0xff3b2a,.16,.58,.37]]),wobble(new T.MeshBasicMaterial({vertexColors:true})),false);
+// movement: flat arrays + grid, no per-unit physics
+const X=new Float32Array(MAX),Z=new Float32Array(MAX),G=256,head=new Int32Array(G*G),next=new Int32Array(MAX);let N=0;
+function spawn(i){const a=Math.random()*6.283,r=12+Math.random()*45;X[i]=Math.cos(a)*r;Z[i]=Math.sin(a)*r}
+function setN(n){for(let i=N;i<n;i++)spawn(i);N=n}
+const cell=(x,z)=>(((x+128)|0)&255)+(((z+128)|0)&255)*G;
+function step(dt){head.fill(-1);for(let i=0;i<N;i++){const c=cell(X[i],Z[i]);next[i]=head[c];head[c]=i}
+ const NM=near.instanceMatrix.array,FM=far.instanceMatrix.array,EM=eyes.instanceMatrix.array;let n=0,f=0;
+ for(let i=0;i<N;i++){let x=X[i],z=Z[i];const d=Math.hypot(x,z)||1,dx=-x/d,dz=-z/d;let px=0,pz=0,seen=0;
+  for(let j=head[cell(x,z)];j>=0&&seen<8;j=next[j],seen++){if(j===i)continue;const ax=x-X[j],az=z-Z[j],q=ax*ax+az*az;if(q<.64&&q>1e-4){px+=ax*(.64-q)/q;pz+=az*(.64-q)/q}}
+  const l=Math.hypot(px,pz),k=l>1.5?1.5/l:1;x+=(dx*1.4+px*k*2)*dt;z+=(dz*1.4+pz*k*2)*dt;X[i]=x;Z[i]=z;if(d<1.5)spawn(i);
+  const close=n<700&&x*x+z*z<196*zoom*zoom,M=close?NM:FM,o=(close?n++:f++)*16;
+  M[o]=dz;M[o+1]=0;M[o+2]=-dx;M[o+3]=0;M[o+4]=0;M[o+5]=1;M[o+6]=0;M[o+7]=0;M[o+8]=dx;M[o+9]=0;M[o+10]=dz;M[o+11]=0;M[o+12]=X[i];M[o+13]=0;M[o+14]=Z[i];M[o+15]=1;
+  if(close)for(let e=0;e<16;e++)EM[o+e]=M[o+e]}
+ near.count=eyes.count=n;far.count=f;for(const o of[near,far,eyes])o.instanceMatrix.needsUpdate=true}
+const ui=document.getElementById('ui'),out=document.getElementById('s');
+for(const n of[500,2000,5000,10000,20000]){const b=document.createElement('button');b.textContent=n.toLocaleString('fa');b.onclick=()=>{setN(n);ui.querySelectorAll('button').forEach(e=>e.classList.toggle('on',e===b))};ui.append(b)}
+ui.querySelector('button').click();
+let last=performance.now(),acc=0,fr=0;
+R.domElement.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')zoom=Math.max(.5,Math.min(2.5,zoom+e.movementY*.005))});
+R.setAnimationLoop(t=>{const real=(t-last)/1000,dt=Math.max(0,Math.min(.05,real));last=t;time.value=t/1000;step(dt);C.position.set(0,17*zoom,19*zoom);C.lookAt(0,0,0);R.render(S,C);
+ acc+=real;fr++;if(acc>.5){out.textContent=Math.round(fr/acc)+' FPS | '+N+' | draws '+R.info.render.calls;acc=0;fr=0}});
+</script></html>

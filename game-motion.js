@@ -25,12 +25,23 @@ function animUnit(o,t,dt){const m=o.mesh,z=teamOf(o)==='enemy',sp=Math.hypot(o.v
  if(o.hitT>0){o.hitT-=dt;const h=Math.max(0,o.hitT)/.25;lean-=.3*h;flash(o,h);if(o.hitT<=0)flash(o,0)}
  if(o===player&&over){o.dp=Math.min(1,(o.dp||0)+dt*1.3);lean=-1.45*o.dp*o.dp;bob=0}
  m.position.set(t.x,t.y-o.oy+bob,t.z);m.rotation.set(lean,o.vy*Math.PI/180,roll);m.scale.set(o.s,o.s*sc,o.s)}
-// R45: SAFE ZONE (invisible) = SMALL area around the fire: reaches the base structures but never more than ZONE_MAX. Unordered units cannot cross its edge.
-const ZONE_MIN=4,ZONE_MAX=7;
-function safeR(){let r=ZONE_MIN;for(const s of objs)if(!s.dead&&s.comps.struct&&teamOf(s)!=='enemy')r=Math.max(r,Math.hypot(s.x-core.x,s.z-core.z));return Math.min(ZONE_MAX,r)}
-function holdZone(w,R){const dx=w.x-core.x,dz=w.z-core.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
- if(d<=R)w.inZ=1;
- else if(w.inZ&&d<R+1){const x=core.x+ux*R,z=core.z+uz*R;w.x=x;w.z=z;if(w.rb){const t=w.rb.translation();w.rb.setTranslation({x,y:t.y,z},true)}w.kbx=w.kbz=0}   // pushed or drifting over the edge: put back
- if(d<R-.6)return;const o=(w.vx||0)*ux+(w.vz||0)*uz;
- if(o>0){w.vx-=ux*o;w.vz-=uz*o}
- if(d>R+.05){const n=navTo(w,core.x+ux*(R-1),core.z+uz*(R-1))||{x:-ux,z:-uz};w.vx=n.x*2.6;w.vz=n.z*2.6;w.pp=null}}   // was sent out by the player: walks back
+// R46: SAFE ZONE (invisible) = small circle at the fire PLUS a narrow strip from the fire to every own structure (walls, towers, castle).
+const FIRE_R=5,NEAR=3;let zS=[],zT=-1e9;
+function safeR(){return FIRE_R}
+function zoneStructs(){const n=performance.now();if(n-zT>500){zT=n;zS=objs.filter(s=>!s.dead&&s.comps.struct&&teamOf(s)!=='enemy')}return zS}
+// nearest allowed point: d<=0 means (x,z) is inside
+function zoneAt(x,z){const ax=x-core.x,az=z-core.z;let l=Math.hypot(ax,az)||1,best={d:l-FIRE_R,x:core.x+ax/l*FIRE_R,z:core.z+az/l*FIRE_R};
+ for(const s of zoneStructs()){if(best.d<=0)break;const bx=s.x-core.x,bz=s.z-core.z,t=Math.max(0,Math.min(1,(ax*bx+az*bz)/(bx*bx+bz*bz||1))),px=core.x+bx*t,pz=core.z+bz*t,e=Math.hypot(x-px,z-pz)||1;
+  if(e-NEAR<best.d)best={d:e-NEAR,x:px+(x-px)/e*NEAR,z:pz+(z-pz)/e*NEAR}}return best}
+// units keep personal space (uGrid lookup, so cost stays linear with many units)
+let uGrid=new Map,gT=-1e9;const SP=1.3,uKey=(i,j)=>i*4096+j;
+function spread(w,surv){const n=performance.now();if(n-gT>150){gT=n;uGrid=new Map;for(const u of surv){if(u.dead)continue;const k=uKey(Math.floor(u.x/SP),Math.floor(u.z/SP));let c=uGrid.get(k);if(!c)uGrid.set(k,c=[]);c.push(u)}}
+ const i=Math.floor(w.x/SP),j=Math.floor(w.z/SP);let px=0,pz=0;
+ for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const u of uGrid.get(uKey(i+a,j+b))||[]){if(u===w)continue;const dx=w.x-u.x,dz=w.z-u.z,d=Math.hypot(dx,dz);if(d<SP&&d>.01){const f=(SP-d)/SP/d;px+=dx*f;pz+=dz*f}}
+ w.vx=(w.vx||0)+px*1.4;w.vz=(w.vz||0)+pz*1.4}
+function holdZone(w){const p=zoneAt(w.x,w.z),ox=w.x-p.x,oz=w.z-p.z,l=Math.hypot(ox,oz)||1;
+ if(p.d<=0){w.inZ=1;return}
+ const ux=ox/l,uz=oz/l;
+ if(w.inZ&&p.d<1){w.x=p.x;w.z=p.z;if(w.rb){const t=w.rb.translation();w.rb.setTranslation({x:p.x,y:t.y,z:p.z},true)}w.kbx=w.kbz=0;
+  const o=(w.vx||0)*ux+(w.vz||0)*uz;if(o>0){w.vx-=ux*o;w.vz-=uz*o}return}
+ const n=navTo(w,p.x-ux*.5,p.z-uz*.5)||{x:-ux,z:-uz};w.vx=n.x*2.6;w.vz=n.z*2.6;w.pp=null}
